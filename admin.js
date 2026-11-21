@@ -346,10 +346,10 @@
         return { on: on, txt: (on ? (A.fem(id) ? 'متصلة' : 'متصل') : 'آخر اتصال ' + A.ago(best.last)) + ' · ' + esc(best.ver || '—'), warn: warn, ds: ds };
       };
       $('#dv').innerHTML =
-        '<div style="background:var(--brand);border-radius:24px;padding:16px;color:#fff" class="col">' +
-        '<div class="row">' + ic('refresh', 'style="width:26px;height:26px"') + '<span class="grow col" style="gap:0"><b style="font-size:17px">الإصدار ' + esc(latest) + '</b><span class="tiny" style="color:#D8DEFA">التحديث التلقائي شغال · ' + A.num(upd) + ' من ' + A.num(devs.length) + ' أجهزة محدّثة</span></span></div>' +
-        '<div class="row" style="gap:6px">' + devs.map(function (d) { return '<span style="flex:1;height:8px;border-radius:99px;background:' + (d.ver === latest ? '#fff' : '#6F84E2') + '"></span>'; }).join('') + '</div>' +
-        '<button class="btn" id="updAll" style="background:#fff;color:#2B3FA8">حدّث كل الأجهزة الآن</button></div>' +
+        '<div style="background:var(--brand);border-radius:24px;padding:16px;color:#fff" class="col updc">' +
+        '<div class="row">' + ic('refresh', 'style="width:26px;height:26px"') + '<span class="grow col" style="gap:0"><b style="font-size:17px">الإصدار ' + esc(latest) + '</b><span class="tiny" style="color:#E6DDFF">التحديث التلقائي شغال · ' + A.num(upd) + ' من ' + A.num(devs.length) + ' أجهزة محدّثة</span></span></div>' +
+        '<div class="row" style="gap:6px">' + devs.map(function (d) { return '<span style="flex:1;height:8px;border-radius:99px;background:' + (d.ver === latest ? '#fff' : 'rgba(255,255,255,.32)') + '"></span>'; }).join('') + '</div>' +
+        '<button class="btn wht" id="updAll">حدّث كل الأجهزة الآن</button></div>' +
         '<span class="label">الأفراد</span><div class="list">' + ids.map(function (id) {
           var s = stat(id), owner = A.isOwner(id), r = A.role(id) || {};
           var canWipe = meOwner || (!owner && !(r.admin && id !== S.me));

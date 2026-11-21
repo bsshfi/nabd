@@ -37,6 +37,7 @@ var GD = (function () {
       s.onload = function () { res(); }; s.onerror = function () { gisP = null; rej({ msg: 'ما قدرنا نوصل لـ Google' }); };
       document.head.appendChild(s);
     });
+    gisP.catch(function () {});   // ما نطلع خطأ لو النت مقطوع
     return gisP;
   }
   function has() { return !!tok && Date.now() < exp - 60e3; }

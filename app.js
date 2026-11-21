@@ -261,7 +261,7 @@ var A = (function () {
       '<label class="field"><span>اكتب الكود اللي عند الأب أو الأم</span><input class="inp code" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="NABD-XXXX-XXXX" inputmode="text"></label>' +
       '<button class="btn block" id="joinB">رجّعني للعائلة</button><div class="err" id="jerr">' + esc(err || '') + '</div><span class="tiny muted" style="text-align:center;margin-top:-8px">بعدها تختار مين أنت من الأفراد</span></form>' +
       '<div class="card row"><span style="color:var(--brand)">' + ic('up') + '</span><span class="grow col" style="gap:0"><b style="font-size:15px">عندك نسخة كاملة؟</b><span class="tiny muted">ترجع رسائلك وصورك من ملف على جهازك</span></span>' +
-      '<label class="btn sm" style="background:var(--brand-soft);color:var(--brand-ink)">اختر ملف<input type="file" id="bfile" accept=".nabd,.json,application/json" hidden></label></div>' +
+      '<label class="btn sm soft">اختر ملف<input type="file" id="bfile" accept=".nabd,.json,application/json" hidden></label></div>' +
       (window.GD && GD.ok() ? '<button class="card row" id="gdW" style="text-align:start;gap:12px"><span style="font-size:26px">☁️</span><span class="grow col" style="gap:0"><b style="font-size:15px">رجّع من Google Drive</b><span class="tiny muted">لو ولي الأمر نسخ العائلة على Drive: الكود والأفراد والرسائل</span></span></button>' : '') +
       installTip() +
       '<div class="col center" style="margin-top:auto;gap:8px"><span class="small muted">أول مرة تستخدم نَبْض؟</span><button class="btn line" id="newF">أنشئ عائلة جديدة</button></div>'
@@ -1402,7 +1402,7 @@ var A = (function () {
     if (navigator.vibrate) navigator.vibrate(20);
     if (m.sched && m.out) {
       var sh = sheet('<div class="col center" style="gap:8px;text-align:center"><span style="font-size:44px">⏰</span><h2 style="font-size:22px">رسالة مجدولة</h2><p class="muted" style="margin:0">تنرسل ' + fmtDay(m.sched) + ' الساعة ' + fmtTime(m.sched) + '</p></div>' +
-        '<button class="btn block" id="sc" style="background:var(--danger)">إلغاء الرسالة</button><button class="btn line block" id="sk">خلّها</button>');
+        '<button class="btn block dng" id="sc">إلغاء الرسالة</button><button class="btn line block" id="sk">خلّها</button>');
       $('#sk', sh).onclick = function () { sh.remove(); };
       $('#sc', sh).onclick = function () { sh.remove(); api('/sched/cancel', { id: m.id }).then(function () { return NB.msgs.del(m.id); }).then(function () { toast('انلغت ✓'); renderMsgs(); }).catch(netErr); };
       return;
@@ -1893,7 +1893,7 @@ var A = (function () {
       '<div class="rings"><i></i><i></i><span class="core">' + av(d.f, 120) + '</span></div>' +
       '<div class="col center" style="gap:6px;text-align:center"><h1 style="font-size:40px;font-weight:800">' + esc(nm(d.f)) + ' ' + (many ? (f ? 'تنادي ' : 'ينادي ') + esc(nm(d.to)) : (f ? 'تناديك' : 'يناديك')) + '</h1>' +
       '<p style="margin:0;color:#D8DEFA">' + (f ? 'تنتظر' : 'ينتظر') + ' ردّك</p></div>' +
-      '<button class="btn" id="nl" hidden style="background:#fff;color:#2B3FA8;border-radius:99px">' + PLAY + ' اسمع الرسالة</button>' +
+      '<button class="btn wht" id="nl" hidden style="border-radius:99px">' + PLAY + ' اسمع الرسالة</button>' +
       '<div class="col" style="width:100%;margin-top:auto;gap:10px"><span class="small center" style="color:#D8DEFA;text-align:center">رد على ' + esc(nm(d.f)) + '</span>' +
       '<div class="reply4"><button data-r="voice">' + ic('mic', 'style="width:28px;height:28px"') + 'صوت</button><button data-r="text">' + ic('text', 'style="width:28px;height:28px"') + 'كتابة</button><button data-r="photo">' + ic('cam', 'style="width:28px;height:28px"') + 'صورة</button><button data-r="draw">' + ic('pen', 'style="width:28px;height:28px"') + 'رسم</button></div>' +
       '<button id="nlater" style="color:#FFD9C2;padding:12px;font-size:15px">بعدين</button></div>';
