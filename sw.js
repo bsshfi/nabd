@@ -1,7 +1,7 @@
-/* نَبْض | NABD — يشغّل التطبيق بدون إنترنت، ويحدّثه تلقائيًا، ويعرض الإشعارات والنبضة
+/* نبض | NABD — يشغّل التطبيق بدون إنترنت، ويحدّثه تلقائيًا، ويعرض الإشعارات والنبضة
    مع كل تحديث: غيّر CACHE هنا و VERSION في config.js و ?v= في index.html */
 importScripts('config.js', 'core.js');
-const CACHE = 'nabd-v4.2.3';
+const CACHE = 'nabd-v4.2.4';
 const FILES = ['./', 'index.html', 'config.js', 'drive.js', 'core.js', 'chars.js', 'avatars.js', 'app.js', 'draw.js', 'admin.js', 'manifest.webmanifest', 'wamd-stats.js', 'wamd-cfg.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/badge-96.png', 'icons/wamdarc-light.png', 'icons/wamdarc-dark.png', 'privacy.html',
   'icons/3d/palette.png', 'icons/3d/cart.png', 'icons/3d/check.png', 'icons/3d/star.png', 'icons/3d/mail.png', 'icons/3d/house.png', 'icons/3d/heart.png', 'icons/3d/yheart.png', 'icons/3d/album.png', 'icons/3d/chat.png', 'icons/3d/sparkles.png'];
@@ -86,11 +86,11 @@ async function onPush(data) {
   if (!items.length) {
     // لازم نعرض إشعار مع كل push (شرط المتصفحات)
     if (visible && !isIOS) return;
-    return self.registration.showNotification('نَبْض', { body: 'عندك جديد في نَبْض', icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', lang: 'ar', dir: 'rtl', tag: 'nabd' });
+    return self.registration.showNotification('نبض', { body: 'عندك جديد في نبض', icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', lang: 'ar', dir: 'rtl', tag: 'nabd' });
   }
   const shown = [prefetch(items, acct).then((ids) => self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((l) => l.forEach((c) => c.postMessage({ type: 'fresh', ids })))).catch(() => {})];
   for (const it of items.slice(-4)) {
-    let title = 'نَبْض', body = '', opt = { icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', lang: 'ar', dir: 'rtl', data: it };
+    let title = 'نبض', body = '', opt = { icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', lang: 'ar', dir: 'rtl', data: it };
     if (it.t === 'm') {
       if (visible && !isIOS) continue;
       const from = NB.nameOf(prof, it.s);
@@ -129,14 +129,14 @@ async function onPush(data) {
       const many = (dev.members || []).length > 1;
       const fem = ((prof.members || {})[it.f] || {}).g === 'f';
       title = '💓 ' + from + ' ' + (many ? (fem ? 'تنادي ' : 'ينادي ') + NB.nameOf(prof, it.to) : (fem ? 'تناديك' : 'يناديك'));
-      body = 'افتح نَبْض ورد ' + (fem ? 'عليها' : 'عليه') + ' بصوت أو كتابة أو صورة أو رسمة';
+      body = 'افتح نبض ورد ' + (fem ? 'عليها' : 'عليه') + ' بصوت أو كتابة أو صورة أو رسمة';
       Object.assign(opt, { tag: 'nudge-' + it.id, renotify: true, requireInteraction: true, vibrate: [600, 200, 600, 200, 900], silent: false });
     } else if (it.t === 'ns') {
       // النبضة انوقفت: نستبدل الإشعار بإشعار هادي ونشيله بعد ثواني
       const from = NB.nameOf(prof, it.f), fem = ((prof.members || {})[it.f] || {}).g === 'f';
       const old = await self.registration.getNotifications({ tag: 'nudge-' + it.id });
       old.forEach((x) => x.close());
-      shown.push(self.registration.showNotification('نَبْض', { body: from + (fem ? ' وقّفت' : ' وقّف') + ' النبضة', tag: 'nudge-' + it.id, silent: true, renotify: false, icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', lang: 'ar', dir: 'rtl', data: it })
+      shown.push(self.registration.showNotification('نبض', { body: from + (fem ? ' وقّفت' : ' وقّف') + ' النبضة', tag: 'nudge-' + it.id, silent: true, renotify: false, icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', lang: 'ar', dir: 'rtl', data: it })
         .then(() => new Promise((r) => setTimeout(r, 4000)))
         .then(() => self.registration.getNotifications({ tag: 'nudge-' + it.id }))
         .then((l) => l.forEach((x) => x.close())));
@@ -146,11 +146,11 @@ async function onPush(data) {
       body = 'احفظ نسخة كاملة من رسائل العائلة وصورها على جهازك';
       opt.tag = 'backup';
     } else if (it.t === 'x') {
-      title = it.title || 'نَبْض'; body = it.body || ''; opt.tag = 'bcast-' + Date.now();
+      title = it.title || 'نبض'; body = it.body || ''; opt.tag = 'bcast-' + Date.now();
     } else continue;
     shown.push(self.registration.showNotification(title, Object.assign(opt, { body })));
   }
-  if (shown.length < 2 && !(visible && !isIOS)) shown.push(self.registration.showNotification('نَبْض', { body: 'عندك جديد في نَبْض', icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', tag: 'nabd' }));
+  if (shown.length < 2 && !(visible && !isIOS)) shown.push(self.registration.showNotification('نبض', { body: 'عندك جديد في نبض', icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', tag: 'nabd' }));
   await Promise.all(shown);
 }
 self.addEventListener('push', (e) => { let d = null; try { d = e.data ? e.data.json() : null; } catch (x) {} e.waitUntil(onPush(d)); });

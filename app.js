@@ -1,4 +1,4 @@
-/* نَبْض | NABD — التطبيق (١): الدخول، المحادثات، الصوت والصور والرسم، النبضة
+/* نبض | NABD — التطبيق (١): الدخول، المحادثات، الصوت والصور والرسم، النبضة
    الإعدادات والأجهزة والنسخ الاحتياطي في admin.js */
 var A = (function () {
   'use strict';
@@ -26,7 +26,7 @@ var A = (function () {
   // 3.1: أعلى الشاشة = لون خلفية الصفحة نفسها (بدون هيدر ملوّن)، فشريط الآيفون يطابقها دايماً
   function applySky() {
     var root = document.documentElement; delete root.dataset.sky;
-    var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = root.dataset.theme === 'dark' ? '#14121D' : '#FAF7FE';
+    var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = root.dataset.theme === 'dark' ? '#2C2156' : '#7C4DEB';
   }
   function setTheme(t) { try { localStorage.setItem('nabd-theme', t); } catch (e) {} applyTheme(); }
   try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) {}
@@ -72,7 +72,7 @@ var A = (function () {
   function ic(n, extra) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"' + (extra ? ' ' + extra : '') + '>' + IC[n] + '</svg>'; }
   var PLAY = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>';
   var PAUSE = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h4v16H7zM14 4h4v16h-4z" fill="currentColor"/></svg>';
-  var LOGO = '<svg class="logo" viewBox="0 0 100 100" role="img" aria-label="نَبْض"><rect width="100" height="100" rx="22" fill="#3C5BD6"/><rect x="14" y="14" width="52" height="38" rx="14" fill="#fff"/><path d="M24 49l-5 13 15-11z" fill="#fff"/><circle cx="27" cy="30" r="4" fill="#2F6FDB"/><circle cx="39" cy="30" r="4" fill="#A13D8F"/><circle cx="51" cy="30" r="4" fill="#23854D"/><rect x="40" y="38" width="46" height="32" rx="13" fill="#F5B62A"/><path d="M74 67l8 10-15-7z" fill="#F5B62A"/><path d="M63 62c-7-5-10-8-10-11.5a4.5 4.5 0 0 1 10-2.3 4.5 4.5 0 0 1 10 2.3C73 54 70 57 63 62z" fill="#D4552B"/><rect x="30" y="81" width="40" height="11" rx="5.5" fill="#F26B1D"/><text x="50" y="88.6" text-anchor="middle" font-family="IBM Plex Sans Arabic,Arial" font-size="6.2" font-weight="700" fill="#fff" letter-spacing=".4">WAMD ARC</text></svg>';
+  var LOGO = '<svg class="logo" viewBox="0 0 100 100" role="img" aria-label="نبض"><rect width="100" height="100" rx="22" fill="#3C5BD6"/><rect x="14" y="14" width="52" height="38" rx="14" fill="#fff"/><path d="M24 49l-5 13 15-11z" fill="#fff"/><circle cx="27" cy="30" r="4" fill="#2F6FDB"/><circle cx="39" cy="30" r="4" fill="#A13D8F"/><circle cx="51" cy="30" r="4" fill="#23854D"/><rect x="40" y="38" width="46" height="32" rx="13" fill="#F5B62A"/><path d="M74 67l8 10-15-7z" fill="#F5B62A"/><path d="M63 62c-7-5-10-8-10-11.5a4.5 4.5 0 0 1 10-2.3 4.5 4.5 0 0 1 10 2.3C73 54 70 57 63 62z" fill="#D4552B"/><rect x="30" y="81" width="40" height="11" rx="5.5" fill="#F26B1D"/><text x="50" y="88.6" text-anchor="middle" font-family="IBM Plex Sans Arabic,Arial" font-size="6.2" font-weight="700" fill="#fff" letter-spacing=".4">WAMD ARC</text></svg>';
 
   /* ---------- السيرفر ---------- */
   function api(path, body, opt) {
@@ -255,7 +255,7 @@ var A = (function () {
     var pendingFile = !!S.restoreFile;
     var el = show(
       '<div class="col center" style="margin-top:24px">' + LOGO +
-      '<h1 style="font-size:30px;margin-top:6px">أهلاً بك في نَبْض</h1><p class="muted" style="margin:0">ارجع لعائلتك أو ابدأ عائلة جديدة</p></div>' +
+      '<h1 style="font-size:30px;margin-top:6px">أهلاً بك في نبض</h1><p class="muted" style="margin:0">ارجع لعائلتك أو ابدأ عائلة جديدة</p></div>' +
       (pendingFile ? '<div class="notice blue">' + ic('file') + '<span>اخترت نسخة <b>' + esc(S.restoreFile.name) + '</b>. اكتب كود العائلة عشان نرجّعها.</span></div>' : '') +
       '<form class="card col" id="joinF" style="gap:12px;outline:3px solid var(--accent)"><b style="font-size:18px">عندي كود العائلة</b>' +
       '<label class="field"><span>اكتب الكود اللي عند الأب أو الأم</span><input class="inp code" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="NABD-XXXX-XXXX" inputmode="text"></label>' +
@@ -264,7 +264,7 @@ var A = (function () {
       '<label class="btn sm soft">اختر ملف<input type="file" id="bfile" accept=".nabd,.json,application/json" hidden></label></div>' +
       (window.GD && GD.ok() ? '<button class="card row" id="gdW" style="text-align:start;gap:12px"><span style="font-size:26px">☁️</span><span class="grow col" style="gap:0"><b style="font-size:15px">رجّع من Google Drive</b><span class="tiny muted">لو ولي الأمر نسخ العائلة على Drive: الكود والأفراد والرسائل</span></span></button>' : '') +
       installTip() +
-      '<div class="col center" style="margin-top:auto;gap:8px"><span class="small muted">أول مرة تستخدم نَبْض؟</span><button class="btn line" id="newF">أنشئ عائلة جديدة</button></div>'
+      '<div class="col center" style="margin-top:auto;gap:8px"><span class="small muted">أول مرة تستخدم نبض؟</span><button class="btn line" id="newF">أنشئ عائلة جديدة</button></div>'
     );
     var hc = /[#&]j=([A-Za-z0-9-]+)/.exec(location.hash);
     if (hc) $('#code').value = hc[1];
@@ -281,8 +281,8 @@ var A = (function () {
     if (standalone()) return '';
     var ios = plat() === 'ios';
     return '<div class="notice warm">' + ic('bell') + '<span class="grow">' + (ios
-      ? 'عشان توصلك التنبيهات: اضغط زر المشاركة <b>⬆︎</b> ثم <b>«إضافة إلى الشاشة الرئيسية»</b>، وافتح نَبْض من الأيقونة.'
-      : 'ثبّت نَبْض على الشاشة الرئيسية عشان توصلك التنبيهات حتى والتطبيق مقفل.') +
+      ? 'عشان توصلك التنبيهات: اضغط زر المشاركة <b>⬆︎</b> ثم <b>«إضافة إلى الشاشة الرئيسية»</b>، وافتح نبض من الأيقونة.'
+      : 'ثبّت نبض على الشاشة الرئيسية عشان توصلك التنبيهات حتى والتطبيق مقفل.') +
       '</span>' + (ios ? '' : '<button class="btn sm orange" id="instB"' + (deferredInstall ? '' : ' hidden') + '>ثبّت</button>') + '</div>';
   }
   function bindInstall(el) {
@@ -501,8 +501,8 @@ var A = (function () {
   }
   function copy(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('انتسخ ✓'); }, function () { toast(t, 5000); }); }
   function shareCode() {
-    var t = 'انضم لعائلة ' + S.prof.name + ' في نَبْض 💙\nالكود: ' + S.acct.code + '\n' + CONFIG.SITE + '/#j=' + S.acct.code;
-    if (navigator.share) navigator.share({ title: 'نَبْض', text: t }).catch(function () {}); else copy(t);
+    var t = 'انضم لعائلة ' + S.prof.name + ' في نبض 💙\nالكود: ' + S.acct.code + '\n' + CONFIG.SITE + '/#j=' + S.acct.code;
+    if (navigator.share) navigator.share({ title: 'نبض', text: t }).catch(function () {}); else copy(t);
   }
 
   /* ----- الرمز السري ----- */
@@ -559,7 +559,7 @@ var A = (function () {
     var ids = live(), onDev = S.dev.members.filter(function (id) { return ids.indexOf(id) >= 0; });
     var list = all || !onDev.length ? ids : onDev;
     var el = show('<div class="col center" style="gap:8px;margin-top:20px">' + LOGO.replace('class="logo"', 'class="logo" style="width:84px;height:84px"') +
-      '<h1 style="font-size:34px;margin-top:8px">نَبْض</h1><p class="muted" style="margin:0">مين معنا اليوم؟</p></div>' +
+      '<h1 style="font-size:34px;margin-top:8px">نبض</h1><p class="muted" style="margin:0">مين معنا اليوم؟</p></div>' +
       '<div class="who">' + list.map(function (id) {
         return '<button data-id="' + id + '">' + av(id, 72) + '<b>' + esc(nm(id)) + (needsPin(id) ? '<span class="soft">' + ic('lock', 'style="width:14px;height:14px"') + '</span>' : '') + '</b></button>';
       }).join('') + '</div>' +
@@ -1083,7 +1083,7 @@ var A = (function () {
     if (S.restoreFile && A.importBackup) { var rf = S.restoreFile; S.restoreFile = null; A.importBackup(rf, deviceChats()).then(function (n) { toast('رجّعنا ' + num(n) + ' رسالة من النسخة ✓', 3500); if (S.view === 'home') renderChats(); }, function (e) { toast(e && e.msg || 'النسخة ما رجعت'); }); }
     if (A.gdResume) setTimeout(A.gdResume, 300);
     var el = show(
-      '<div class="hband"><header class="hero4"><div class="h4brand"><div class="bw2"><h1 class="logo2">نَبْض</h1>' + PULSE + '</div><div class="h4tag">مع عائلتي دائماً</div><div class="ptitle2">' + greet() + ' يا ' + esc(nm(S.me)) + ' 👋</div></div>' +
+      '<div class="hband"><header class="hero4"><div class="h4brand"><div class="bw2"><h1 class="logo2">نبض</h1>' + PULSE + '</div><div class="h4tag">مع عائلتي دائماً</div><div class="ptitle2">' + greet() + ' يا ' + esc(nm(S.me)) + ' 👋</div></div>' +
       '<div class="h4fam">' + famPortrait() + '</div>' +
       '<button class="mebig" id="sw" aria-label="غيّر الشخص">' + av(S.me, 48) + ((bdInfo(S.me) || {}).days === 0 ? '<span class="cake">🎂</span>' : '<span class="swb" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></span>') + '</button></header>' +
       '<div class="chips2"><button class="chip2" id="starC"><img class="i3" src="icons/3d/star.png" alt=""><span>نجوم هالشهر</span></button>' +
@@ -1221,7 +1221,7 @@ var A = (function () {
       if (S.view !== 'home') return;
       if (st === 'on') box.innerHTML = '<div class="notice warm">' + ic('bell') + '<span>التنبيهات شغالة، توصلك رسائل العائلة حتى وأنت ' + (isParent(S.me) ? 'مشغول' : (fem(S.me) ? 'تلعبين' : 'تلعب')) + '</span></div>';
       else if (st === 'ios-install') box.innerHTML = installTip();
-      else if (st === 'denied') box.innerHTML = '<div class="notice red">' + ic('bell') + '<span>التنبيهات مقفلة لنَبْض. افتح إعدادات المتصفح ← الإشعارات ← اسمح لـ nabd.wamdarc.com</span></div>';
+      else if (st === 'denied') box.innerHTML = '<div class="notice red">' + ic('bell') + '<span>التنبيهات مقفلة لنبض. افتح إعدادات المتصفح ← الإشعارات ← اسمح لـ nabd.wamdarc.com</span></div>';
       else if (st === 'unsupported') box.innerHTML = '';
       else { box.innerHTML = '<div class="notice warm">' + ic('bell') + '<span class="grow">فعّل التنبيهات عشان توصلك الرسائل والنبضة</span><button class="btn sm orange" id="nb">فعّل</button></div>'; $('#nb').onclick = function () { enableNotif().then(renderHomeNotice); }; }
     });
@@ -1681,7 +1681,7 @@ var A = (function () {
     if (!seen || !navigator.permissions || !navigator.permissions.query) return;
     navigator.permissions.query({ name: 'microphone' }).then(function (p) {
       if (p.state !== 'prompt') return;
-      toast(plat() === 'ios' ? 'آيفون يسأل عن الميكروفون مرة كل ما ينفتح نَبْض من جديد — اضغط "سماح"' : 'اختر "أثناء استخدام التطبيق" عشان ما يسألك كل مرة 🎤', 5000);
+      toast(plat() === 'ios' ? 'آيفون يسأل عن الميكروفون مرة كل ما ينفتح نبض من جديد — اضغط "سماح"' : 'اختر "أثناء استخدام التطبيق" عشان ما يسألك كل مرة 🎤', 5000);
     }).catch(function () {});
   }
   /* ----- تسجيل الصوت ----- */
@@ -1735,7 +1735,7 @@ var A = (function () {
         for (var i = 0; i < buf.length; i++) mx = Math.max(mx, Math.abs(buf[i] - 128));
         peaks.push(Math.min(1, mx / 64));
       }, 100);
-    }).catch(function () { toast('اسمح لنَبْض باستخدام الميكروفون من إعدادات المتصفح', 4000); });
+    }).catch(function () { toast('اسمح لنبض باستخدام الميكروفون من إعدادات المتصفح', 4000); });
   }
   var FX = [['none', '🙂 عادي'], ['chip', '🐿️ سنجاب'], ['giant', '🐻 عملاق'], ['robot', '🤖 روبوت']];
   /* المؤثرات: نعيد تشغيل الصوت بسرعة/طبقة مختلفة (أو تموّج روبوت) ونحفظه WAV صغير */
@@ -1873,7 +1873,7 @@ var A = (function () {
     var n = list[list.length - 1]; if (!n || n.state === 'stopped') return '';
     var done = n.state === 'seen', exp = n.state === 'expired';
     var f = fem(o);
-    var st = done ? '✓ ' + (f ? 'شافتها' : 'شافها') + ' وفتح' + (f ? 'ت' : '') + ' نَبْض' : exp ? (f ? 'ما فتحت' : 'ما فتح') + ' بعد، جرّب مرة ثانية بعدين' : n.state === 'delivered' ? (f ? 'وصلت لجهازها' : 'وصلت لجهازه') + ' · بانتظار ما ' + (f ? 'تفتح' : 'يفتح') + '…' : 'نرسلها…';
+    var st = done ? '✓ ' + (f ? 'شافتها' : 'شافها') + ' وفتح' + (f ? 'ت' : '') + ' نبض' : exp ? (f ? 'ما فتحت' : 'ما فتح') + ' بعد، جرّب مرة ثانية بعدين' : n.state === 'delivered' ? (f ? 'وصلت لجهازها' : 'وصلت لجهازه') + ' · بانتظار ما ' + (f ? 'تفتح' : 'يفتح') + '…' : 'نرسلها…';
     return '<div class="nudgecard"><div class="row"><span class="av" style="width:42px;height:42px;background:var(--orange)"><svg class="ic" viewBox="0 0 24 24" style="stroke:#fff">' + IC.pulse + '</svg></span>' +
       '<span class="grow col" style="gap:0"><b>أرسلت نبضة لـ' + esc(nm(o)) + '</b><span class="tiny">' + fmtTime(n.at) + (done || exp ? '' : ' · تتكرر كل دقيقة') + '</span></span></div>' +
       '<div class="prog">' + [1, 2, 3].map(function (i) { return '<i class="' + (i <= n.n ? 'on' : '') + '"></i>'; }).join('') + '<span class="tiny" style="margin-inline-start:6px">' + num(Math.min(n.n, 3)) + ' من ٣</span></div>' +
@@ -1889,7 +1889,7 @@ var A = (function () {
     api('/nudge/state', { id: d.id, state: 'delivered' }).catch(function () {});
     var f = fem(d.f), many = S.dev.members.length > 1 && S.me !== d.to;
     var el = document.createElement('section'); el.className = 'nudgein'; el.setAttribute('role', 'alertdialog');
-    el.innerHTML = '<span class="small row" style="color:#D8DEFA;gap:6px">' + ic('pulse', 'style="stroke:#F9A66C;width:18px"') + ' نبضة من نَبْض</span>' +
+    el.innerHTML = '<span class="small row" style="color:#D8DEFA;gap:6px">' + ic('pulse', 'style="stroke:#F9A66C;width:18px"') + ' نبضة من نبض</span>' +
       '<div class="rings"><i></i><i></i><span class="core">' + av(d.f, 120) + '</span></div>' +
       '<div class="col center" style="gap:6px;text-align:center"><h1 style="font-size:40px;font-weight:800">' + esc(nm(d.f)) + ' ' + (many ? (f ? 'تنادي ' : 'ينادي ') + esc(nm(d.to)) : (f ? 'تناديك' : 'يناديك')) + '</h1>' +
       '<p style="margin:0;color:#D8DEFA">' + (f ? 'تنتظر' : 'ينتظر') + ' ردّك</p></div>' +
@@ -2145,7 +2145,7 @@ var A = (function () {
   }
   function enableNotif() {
     try { localStorage.setItem('nabd-asked', '1'); } catch (e) {}
-    if (notifPerm() === 'unsupported') { toast(plat() === 'ios' ? 'أضف نَبْض للشاشة الرئيسية أول' : 'الإشعارات غير مدعومة هنا'); return Promise.resolve(); }
+    if (notifPerm() === 'unsupported') { toast(plat() === 'ios' ? 'أضف نبض للشاشة الرئيسية أول' : 'الإشعارات غير مدعومة هنا'); return Promise.resolve(); }
     return Notification.requestPermission().then(function (p) {
       if (p !== 'granted') { toast('ما انسمح بالتنبيهات'); return; }
       return subscribe(true).then(function () { toast('تم ✓ التنبيهات شغالة'); });
@@ -2207,7 +2207,7 @@ var A = (function () {
     var el = document.getElementById('turn');
     if (land && !el) {
       el = document.createElement('div'); el.id = 'turn';
-      el.innerHTML = '<div style="font-size:64px;line-height:1;transform:rotate(-90deg)">📱</div><b style="font-size:22px;font-family:var(--fd)">نَبْض يشتغل بالطول</b><span class="muted">لفّ الجهاز عشان تكمل</span>';
+      el.innerHTML = '<div style="font-size:64px;line-height:1;transform:rotate(-90deg)">📱</div><b style="font-size:22px;font-family:var(--fd)">نبض يشتغل بالطول</b><span class="muted">لفّ الجهاز عشان تكمل</span>';
       document.body.appendChild(el);
     } else if (!land && el) el.remove();
   }
@@ -2233,17 +2233,17 @@ var A = (function () {
     var APPI = '<img src="icons/icon-192.png" width="26" height="26" style="border-radius:7px" alt="">';
     var st = function (n, i, t) { return '<div class="row" style="gap:12px;font-size:16px;line-height:1.5"><span class="av" style="width:30px;height:30px;background:var(--brand);font-size:15px;font-family:var(--fb)">' + n + '</span>' + (i ? '<span class="av" style="width:36px;height:36px;border-radius:10px;background:var(--bg);color:#0a84ff">' + i + '</span>' : '') + '<span class="grow">' + t + '</span></div>'; };
     var steps;
-    if (inChromeIOS) steps = st('١', SH, 'اضغط زر <b>المشاركة</b> فوق جنب شريط العنوان') + st('٢', PL, 'اختر <b>إضافة إلى الشاشة الرئيسية</b> ثم <b>إضافة</b>') + st('٣', APPI, 'افتح <b>نَبْض</b> من الشاشة الرئيسية');
+    if (inChromeIOS) steps = st('١', SH, 'اضغط زر <b>المشاركة</b> فوق جنب شريط العنوان') + st('٢', PL, 'اختر <b>إضافة إلى الشاشة الرئيسية</b> ثم <b>إضافة</b>') + st('٣', APPI, 'افتح <b>نبض</b> من الشاشة الرئيسية');
     else if (ios && !inSafari) steps = st('١', '', 'افتح هذا الرابط في <b>سفاري</b>، التطبيق اللي أنت فيه ما يسمح بالإضافة للشاشة الرئيسية') + st('٢', SH, 'في سفاري اضغط زر <b>المشاركة</b>') + st('٣', PL, 'اختر <b>إضافة إلى الشاشة الرئيسية</b>');
-    else if (ios) steps = st('١', SH, 'اضغط زر <b>المشاركة</b> تحت في سفاري') + st('٢', PL, 'اختر <b>إضافة إلى الشاشة الرئيسية</b> ثم <b>إضافة</b>') + st('٣', APPI, 'افتح <b>نَبْض</b> من الشاشة الرئيسية');
-    else steps = st('١', DT, 'افتح قائمة المتصفح <b>⋮</b>') + st('٢', PL, 'اختر <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b>') + st('٣', APPI, 'افتح <b>نَبْض</b> من الشاشة الرئيسية');
+    else if (ios) steps = st('١', SH, 'اضغط زر <b>المشاركة</b> تحت في سفاري') + st('٢', PL, 'اختر <b>إضافة إلى الشاشة الرئيسية</b> ثم <b>إضافة</b>') + st('٣', APPI, 'افتح <b>نبض</b> من الشاشة الرئيسية');
+    else steps = st('١', DT, 'افتح قائمة المتصفح <b>⋮</b>') + st('٢', PL, 'اختر <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b>') + st('٣', APPI, 'افتح <b>نبض</b> من الشاشة الرئيسية');
     var hc = /[#&]j=([A-Za-z0-9-]+)/.exec(location.hash), code = hc ? prettyCode(normCode(hc[1])) : '';
     var el = show('<div class="col center" style="gap:8px;margin-top:12px;text-align:center">' + LOGO.replace('class="logo"', 'class="logo" style="width:84px;height:84px"') +
-      '<h1 style="font-size:26px;margin-top:6px">أضف نَبْض إلى الشاشة الرئيسية</h1>' +
-      '<p class="muted" style="margin:0;line-height:1.7">نَبْض يشتغل كتطبيق من الشاشة الرئيسية، وكذا بس توصلك التنبيهات والنبضة حتى والتطبيق مقفل.</p></div>' +
+      '<h1 style="font-size:26px;margin-top:6px">أضف نبض إلى الشاشة الرئيسية</h1>' +
+      '<p class="muted" style="margin:0;line-height:1.7">نبض يشتغل كتطبيق من الشاشة الرئيسية، وكذا بس توصلك التنبيهات والنبضة حتى والتطبيق مقفل.</p></div>' +
       '<div class="card col" style="gap:14px">' + steps + '</div>' +
       (code ? '<div class="card col" style="gap:10px"><span class="small muted">انسخ كود العائلة قبل، وبتحتاجه داخل التطبيق:</span><div class="inp code" style="height:auto;padding:12px;border-style:dashed">' + esc(code) + '</div><button class="btn sm ghost" id="cpc">' + ic('copy') + ' نسخ الكود</button></div>' : '') +
-      '<button class="btn block brand" id="instNow"' + (deferredInstall ? '' : ' hidden') + '>ثبّت نَبْض الآن</button>' +
+      '<button class="btn block brand" id="instNow"' + (deferredInstall ? '' : ' hidden') + '>ثبّت نبض الآن</button>' +
       (ios && inSafari ? '<div style="text-align:center;font-size:30px;animation:beat 1.4s ease-in-out infinite;margin-top:auto">⬇️</div>' : ''));
     if ($('#cpc', el)) $('#cpc', el).onclick = function () { copy(code); };
     $('#instNow', el).onclick = function () {

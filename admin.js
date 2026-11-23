@@ -1,4 +1,4 @@
-/* نَبْض | NABD — التطبيق (٢): الإعدادات، إدارة الأفراد، أجهزة العائلة، النسخ الاحتياطي */
+/* نبض | NABD — التطبيق (٢): الإعدادات، إدارة الأفراد، أجهزة العائلة، النسخ الاحتياطي */
 (function (A) {
   'use strict';
   var S = A.S, $ = A.$, esc = A.esc, ic = A.ic, av = A.av, nm = A.nm;
@@ -11,8 +11,10 @@
 
   /* ================= الإعدادات ================= */
 
-  /* ----- قسم نَبْض في الإعدادات (مثل سهم وفلق) ----- */
+  /* ----- قسم نبض في الإعدادات (مثل سهم وفلق) ----- */
   var LTI = {
+    phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 9v6M9 12h6"/></svg>',
+    update: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v4h-4"/></svg>',
     info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
     share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
     mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 7.5 8 6 8-6"/></svg>',
@@ -26,7 +28,7 @@
   function aboutSheet(isP) {
     var row = function (e, t, d) { return '<div><span class="abi">' + e + '</span><span class="grow col" style="gap:0"><b>' + t + '</b><span class="small muted">' + d + '</span></span></div>'; };
     var sh = A.sheet('<div class="row"><span class="grow"></span><button class="icb flat" id="x" aria-label="إغلاق">' + ic('close') + '</button></div>' +
-      '<div class="col center" style="gap:4px;text-align:center;margin-top:-18px"><img src="icons/apple-touch-icon.png" alt="" width="76" height="76" style="border-radius:20px;box-shadow:0 10px 24px rgba(0,0,0,.18)"><h2 class="fd" style="font-size:28px;margin:8px 0 0">نَبْض</h2><span class="small muted">الإصدار ' + CONFIG.VERSION + ' · NABD</span></div>' +
+      '<div class="col center" style="gap:4px;text-align:center;margin-top:-18px"><img src="icons/apple-touch-icon.png" alt="" width="76" height="76" style="border-radius:20px;box-shadow:0 10px 24px rgba(0,0,0,.18)"><h2 class="fd" style="font-size:28px;margin:8px 0 0">نبض | NABD</h2><span class="small muted">الإصدار ' + CONFIG.VERSION + '</span></div>' +
       '<p style="margin:4px 0;text-align:center;line-height:1.8">تطبيق تواصل خاص بعائلتك وبس: الأب والأم والعيال في مكان واحد آمن، بالصوت والكتابة والرسم والصور. بدون غرباء، وبدون إعلانات.</p>' +
       '<span class="label">💬 التواصل</span><div class="list ab">' +
         row('🎤', 'رسائل صوتية', 'بضغطة وحدة، ومع مؤثرات تغيّر الصوت للعيال') +
@@ -53,14 +55,14 @@
     $('#x', sh).onclick = function () { sh.remove(); };
   }
   function homeSheet() {
-    if (A.standalone()) return A.toast('نَبْض مضاف للشاشة الرئيسية ✓');
+    if (A.standalone()) return A.toast('نبض مضاف للشاشة الرئيسية ✓');
     var ios = A.plat() === 'ios';
     var sh = A.sheet('<div class="row"><h2 class="grow" style="font-size:22px">إضافة إلى الشاشة الرئيسية</h2><button class="icb flat" id="x" aria-label="إغلاق">' + ic('close') + '</button></div>' +
-      '<p class="small muted" style="margin:0">عشان يشتغل نَبْض مثل التطبيق، وتوصلك التنبيهات حتى وهو مقفل.</p>' +
-      (ios ? '<ol class="steps"><li>افتح نَبْض في <b>Safari</b></li><li>اضغط زر المشاركة <b>⬆︎</b> تحت</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b></li><li>افتح نَبْض من الأيقونة الجديدة</li></ol>'
-        : A.canInstall() ? '<button class="btn block" id="inst">📲 ثبّت نَبْض</button>' : '<ol class="steps"><li>افتح قائمة المتصفح <b>⋮</b></li><li>اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b></li><li>افتح نَبْض من الأيقونة الجديدة</li></ol>'));
+      '<p class="small muted" style="margin:0">عشان يشتغل نبض مثل التطبيق، وتوصلك التنبيهات حتى وهو مقفل.</p>' +
+      (ios ? '<ol class="steps"><li>افتح نبض في <b>Safari</b></li><li>اضغط زر المشاركة <b>⬆︎</b> تحت</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b></li><li>افتح نبض من الأيقونة الجديدة</li></ol>'
+        : A.canInstall() ? '<button class="btn block" id="inst">📲 ثبّت نبض</button>' : '<ol class="steps"><li>افتح قائمة المتصفح <b>⋮</b></li><li>اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b></li><li>افتح نبض من الأيقونة الجديدة</li></ol>'));
     $('#x', sh).onclick = function () { sh.remove(); };
-    if ($('#inst', sh)) $('#inst', sh).onclick = function () { A.installPrompt().then(function (ok) { sh.remove(); if (ok) A.toast('انضاف نَبْض ✓'); }); };
+    if ($('#inst', sh)) $('#inst', sh).onclick = function () { A.installPrompt().then(function (ok) { sh.remove(); if (ok) A.toast('انضاف نبض ✓'); }); };
   }
   A.settings = function () {
     S.view = 'settings';
@@ -85,16 +87,16 @@
       (parent ? '<button id="chPin">' + ic('lock') + '<span class="grow">تغيير رمزي السري</span></button>' : '') +
       '<button id="swp">' + ic('swap') + '<span class="grow">تبديل الشخص</span>' + (parent ? '' : '<span class="soft">' + ic('lock', 'style="width:16px;height:16px"') + '</span>') + '</button>' +
       '<button id="out" style="color:var(--danger)">' + ic('close') + '<span class="grow">خروج ' + esc(nm(S.me)) + ' من هذا الجهاز</span>' + (parent ? '' : '<span class="soft">' + ic('lock', 'style="width:16px;height:16px"') + '</span>') + '</button></div>' +
-      // نَبْض: الأب والأم يشوفون كل شي، والعيال «حول التطبيق» بس (ما يطلعون برّا التطبيق)
-      '<span class="label">نَبْض</span><div class="list lt">' +
-      '<button id="about"><span class="lti" style="background:#5f86b3">' + LTI.info + '</span><span class="grow">حول التطبيق</span>' + CHEV + '</button>' +
-      (isP ? '<button id="shareApp"><span class="lti" style="background:linear-gradient(180deg,#F2707A,#E5484D)">' + LTI.share + '</span><span class="grow">مشاركة التطبيق</span>' + CHEV + '</button>' +
-        '<button id="contact"><span class="lti" style="background:#3fa36d">' + LTI.mail + '</span><span class="grow">تواصل معنا</span>' + CHEV + '</button>' +
-        '<button id="privacy"><span class="lti" style="background:#7a5cd6">' + LTI.shield + '</span><span class="grow">سياسة الخصوصية</span>' + CHEV + '</button>' : '') + '</div>' +
+      // نبض: الأب والأم يشوفون كل شي، والعيال «حول التطبيق» بس (ما يطلعون برّا التطبيق)
+      '<span class="label">نبض | NABD</span><div class="list lt">' +
+      '<button id="about"><span class="lti" style="background:linear-gradient(135deg,#7FA6C6,#4E7AA3)">' + LTI.info + '</span><span class="grow">حول التطبيق</span>' + CHEV + '</button>' +
+      (isP ? '<button id="shareApp"><span class="lti" style="background:linear-gradient(135deg,#FEAE47,#F0761C)">' + LTI.share + '</span><span class="grow">مشاركة التطبيق</span>' + CHEV + '</button>' +
+        '<button id="contact"><span class="lti" style="background:linear-gradient(135deg,#4FC79A,#21875F)">' + LTI.mail + '</span><span class="grow">تواصل معنا</span>' + CHEV + '</button>' +
+        '<button id="privacy"><span class="lti" style="background:linear-gradient(135deg,#9D7BEA,#6A45C9)">' + LTI.shield + '</span><span class="grow">سياسة الخصوصية</span>' + CHEV + '</button>' : '') + '</div>' +
       '<span class="label">التطبيق</span><div class="list lt">' +
-      (isP || !A.standalone() ? '<button id="addHome"><span class="grow">إضافة إلى الشاشة الرئيسية</span>' + CHEV + '</button>' : '') +
-      '<button id="upd"><span class="grow">البحث عن تحديث</span><span class="small muted">الإصدار ' + CONFIG.VERSION + '</span></button></div>' +
-      '<div class="setfoot"><b>نَبْض — الإصدار ' + CONFIG.VERSION + '</b><span>تواصل خاص لعائلتك، مشفّر بين أجهزتكم.</span>' + logo(isP) + '</div>' + A.tabBar('gear'), 'v2');
+      (isP || !A.standalone() ? '<button id="addHome"><span class="lti" style="background:linear-gradient(135deg,#FF9A3D,#D9620C)">' + LTI.phone + '</span><span class="grow">إضافة للشاشة الرئيسية</span>' + CHEV + '</button>' : '') +
+      '<button id="upd"><span class="lti" style="background:linear-gradient(135deg,#5AC8FA,#2C7FD6)">' + LTI.update + '</span><span class="grow">البحث عن تحديثات</span><span class="small muted ltr">' + CONFIG.VERSION + '</span>' + CHEV + '</button></div>' +
+      '<div class="setfoot"><b>نبض | NABD — الإصدار ' + CONFIG.VERSION + '</b>' + logo(isP) + '</div>' + A.tabBar('gear'), 'v2');
     bindBack(A.home);
     el.querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { if (admin) memberSheet(b.dataset.m); }; });
     if ($('#addM')) $('#addM').onclick = addMember;
@@ -127,11 +129,11 @@
     };
     $('#about').onclick = function () { aboutSheet(isP); };
     if ($('#addHome')) $('#addHome').onclick = homeSheet;
-    if ($('#contact')) $('#contact').onclick = function () { location.href = 'mailto:nabd@wamdarc.com?subject=' + encodeURIComponent('نَبْض — ملاحظة v' + CONFIG.VERSION); };
+    if ($('#contact')) $('#contact').onclick = function () { location.href = 'mailto:nabd@wamdarc.com?subject=' + encodeURIComponent('نبض — ملاحظة v' + CONFIG.VERSION); };
     if ($('#privacy')) $('#privacy').onclick = function () { location.href = 'privacy.html'; };
     if ($('#shareApp')) $('#shareApp').onclick = function () {
-      var t = 'نَبْض: تطبيق تواصل خاص للعائلة، صوت وكتابة وصور ورسم، ومشفّر بين أجهزتكم 💙\nكل عائلة تسوي مجموعتها الخاصة:\n' + CONFIG.SITE;
-      if (navigator.share) navigator.share({ title: 'نَبْض', text: t }).catch(function () {}); else A.copy(t);
+      var t = 'نبض: تطبيق تواصل خاص للعائلة، صوت وكتابة وصور ورسم، ومشفّر بين أجهزتكم 💙\nكل عائلة تسوي مجموعتها الخاصة:\n' + CONFIG.SITE;
+      if (navigator.share) navigator.share({ title: 'نبض', text: t }).catch(function () {}); else A.copy(t);
     };
     paintNotif(); paintStorage();
   };
@@ -143,7 +145,7 @@
   function paintNotif() {
     A.notifState().then(function (st) {
       var el = $('#nst'), row = $('#nrow'); if (!el) return;
-      var txt = { on: 'شغالة ✓', off: 'مقفلة', denied: 'مقفلة من إعدادات المتصفح', 'ios-install': 'أضف نَبْض للشاشة الرئيسية أول', unsupported: 'غير مدعومة على هذا الجهاز' }[st];
+      var txt = { on: 'شغالة ✓', off: 'مقفلة', denied: 'مقفلة من إعدادات المتصفح', 'ios-install': 'أضف نبض للشاشة الرئيسية أول', unsupported: 'غير مدعومة على هذا الجهاز' }[st];
       el.textContent = txt;
       if (st === 'off') { var b = document.createElement('button'); b.className = 'btn sm orange'; b.textContent = 'فعّل'; b.onclick = function () { A.enableNotif().then(paintNotif); }; row.appendChild(b); }
     });
@@ -533,7 +535,7 @@
       var file = r.file;
       var done = function () { NB.kv.set('lastBackup', Date.now()); A.toast('انحفظت النسخة ✓ (' + A.num(r.n) + ' رسالة)', 3500); };
       if (navigator.canShare && navigator.canShare({ files: [file] }) && A.plat() !== 'desktop') {
-        return navigator.share({ files: [file], title: 'نسخة نَبْض' }).then(done, function (e) { if (e && e.name !== 'AbortError') download(file, done); });
+        return navigator.share({ files: [file], title: 'نسخة نبض' }).then(done, function (e) { if (e && e.name !== 'AbortError') download(file, done); });
       }
       download(file, done);
     }).catch(function () { A.toast('ما قدرنا نجهز النسخة'); }).then(function () { btn.disabled = false; btn.textContent = 'حفظ نسخة كاملة'; });
@@ -609,8 +611,8 @@
   }
   A.importBackup = function (file, onlyChats) {
     return file.text().then(function (t) {
-      var j; try { j = JSON.parse(t); } catch (e) { throw { msg: 'الملف هذا مو نسخة نَبْض' }; }
-      if (!j || j.app !== 'nabd' || !Array.isArray(j.msgs)) throw { msg: 'الملف هذا مو نسخة نَبْض' };
+      var j; try { j = JSON.parse(t); } catch (e) { throw { msg: 'الملف هذا مو نسخة نبض' }; }
+      if (!j || j.app !== 'nabd' || !Array.isArray(j.msgs)) throw { msg: 'الملف هذا مو نسخة نبض' };
       if (S.acct && j.fam && S.acct.fam && j.fam !== S.acct.fam) throw { msg: 'النسخة هذي لعائلة ثانية' };
       var n = 0;
       return j.msgs.reduce(function (p, o) {

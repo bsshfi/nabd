@@ -1,6 +1,6 @@
 {
-  "name": "نَبْض | NABD",
-  "short_name": "نَبْض | NABD",
+  "name": "نبض | NABD",
+  "short_name": "نبض | NABD",
   "description": "تواصل العائلة فقط: صوت وكتابة وصور ورسم",
   "lang": "ar",
   "dir": "rtl",
@@ -9,7 +9,7 @@
   "display": "standalone",
   "orientation": "any",
   "background_color": "#FAF7FE",
-  "theme_color": "#FAF7FE",
+  "theme_color": "#7C4DEB",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

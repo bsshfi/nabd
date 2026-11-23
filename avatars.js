@@ -1,4 +1,4 @@
-/* نَبْض — الصور الرمزية (رسومات بسيطة، viewBox 64) */
+/* نبض — الصور الرمزية (رسومات بسيطة، viewBox 64) */
 var AVATARS = {
   cat: { n: 'قطة', bg: '#FFE3B3', s: '<path d="M17 24l3-12 9 8zM47 24l-3-12-9 8z" fill="#F5A54A"/><circle cx="32" cy="35" r="17" fill="#F5A54A"/><circle cx="26" cy="33" r="2.4" fill="#1B2333"/><circle cx="38" cy="33" r="2.4" fill="#1B2333"/><path d="M30 39h4l-2 2.5z" fill="#C2410C"/><path d="M32 41.5c-1 2-4 2-5 0M32 41.5c1 2 4 2 5 0" fill="none" stroke="#1B2333" stroke-width="1.3" stroke-linecap="round"/>' },
   bear: { n: 'دب', bg: '#EADBCB', s: '<circle cx="18" cy="20" r="7" fill="#8A5A3C"/><circle cx="46" cy="20" r="7" fill="#8A5A3C"/><circle cx="32" cy="35" r="18" fill="#8A5A3C"/><ellipse cx="32" cy="41" rx="8" ry="6" fill="#D9B48F"/><circle cx="25" cy="31" r="2.4" fill="#1B2333"/><circle cx="39" cy="31" r="2.4" fill="#1B2333"/><ellipse cx="32" cy="39" rx="2.6" ry="2" fill="#1B2333"/>' },
