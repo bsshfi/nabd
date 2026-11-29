@@ -409,6 +409,19 @@ class DEngine {
 
   /// نرسم كل شي من جديد (بعد الرجوع، تغيير الحجم، فتح مسودة)
   Future<void> redraw() async {
+    for (var t = 0; t < 4; t++) {
+      final snap = List.of(ops);
+      final im = await _render(snap);
+      if (snap.length == ops.length && List.generate(snap.length, (i) => identical(snap[i], ops[i])).every((x) => x)) {
+        _setImg(im);
+        return;
+      }
+      im.dispose();
+    }
+    _setImg(await _render(List.of(ops)));
+  }
+
+  Future<ui.Image> _render(List<DOp> ops) async {
     ui.Image cur = _snap(clear);
     final pend = <DOp>[];
     Future<void> flush() async {
@@ -437,7 +450,7 @@ class DEngine {
       }
     }
     await flush();
-    _setImg(cur);
+    return cur;
   }
 
   void _setImg(ui.Image im) {

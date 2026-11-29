@@ -49,7 +49,7 @@ jobs:
       - name: بناء APK
         run: |
           BN=$((100 + GITHUB_RUN_NUMBER))
-          flutter build apk --release --build-number=$BN --build-name=5.0.0 || (sleep 45; flutter build apk --release --build-number=$BN --build-name=5.0.0)
+          flutter build apk --release --build-number=$BN --build-name=5.1.0 || (sleep 45; flutter build apk --release --build-number=$BN --build-name=5.1.0)
           cp build/app/outputs/flutter-apk/app-release.apk nabd-test.apk
           echo "BN=$BN" >> "$GITHUB_ENV"
       - name: نشر النسخة التجريبية على الرابط الثابت
@@ -89,7 +89,7 @@ jobs:
         run: |
           echo "$NABD_KEYSTORE_BASE64" | base64 -d > android/app/upload.jks
           export NABD_PLAY=1
-          flutter build appbundle --release --build-number=$BN --build-name=5.0.0 --dart-define=STORE=play || (sleep 45; flutter build appbundle --release --build-number=$BN --build-name=5.0.0 --dart-define=STORE=play)
+          flutter build appbundle --release --build-number=$BN --build-name=5.1.0 --dart-define=STORE=play || (sleep 45; flutter build appbundle --release --build-number=$BN --build-name=5.1.0 --dart-define=STORE=play)
           cp build/app/outputs/bundle/release/app-release.aab nabd-play-$BN.aab
           rm -f android/app/upload.jks
 
@@ -102,4 +102,4 @@ jobs:
             gh release create play-store --target "${GITHUB_SHA}" --prerelease --title "نبض | NABD — ملف Google Play" --notes "ملف AAB للرفع على Google Play Console."
           for f in $(gh release view play-store --json assets -q '.assets[].name'); do gh release delete-asset play-store "$f" -y; done
           gh release upload play-store nabd-play-$BN.aab --clobber
-          gh release edit play-store --notes "ملف Google Play — رقم البناء ${BN} — الإصدار 5.0.0"
+          gh release edit play-store --notes "ملف Google Play — رقم البناء ${BN} — الإصدار 5.1.0"

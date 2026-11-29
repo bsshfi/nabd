@@ -1044,7 +1044,7 @@ class _DrawState extends State<DrawScreen> {
       decoration: _floatBox,
       child: Row(children: [
         Expanded(child: Text('${l['e']} ${l['n']} · الخطوة ${arNum(st + 1)} من ${arNum(n)}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14))),
-        if (st > 0) IconButton(onPressed: () => setState(() => L['s'] = st - 1), icon: const Icon(Icons.chevron_right_rounded, color: C.ink)),
+        if (st > 0) IconButton(onPressed: () => setState(() => L['s'] = st - 1), icon: const Icon(Icons.chevron_left_rounded, color: C.ink)),
         _smallBtn(last ? 'خلصت ✓' : 'التالي', () {
           if (last) {
             setState(() => lesson = null);
