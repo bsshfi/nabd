@@ -14,7 +14,7 @@ adb shell pm grant com.wamdarc.nabd android.permission.POST_NOTIFICATIONS || tru
 adb logcat -c
 adb shell am start -n com.wamdarc.nabd/.MainActivity
 seen=""
-for i in $(seq 1 120); do
+for i in $(seq 1 220); do
   sleep 1
   for n in $(adb logcat -d -s flutter | grep -o 'NABDSHOT [a-z0-9_-]*' | awk '{print $2}'); do
     case " $seen " in *" $n "*) continue;; esac
