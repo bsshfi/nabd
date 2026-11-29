@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
@@ -17,6 +18,7 @@ import '../core/store.dart';
 import '../theme.dart';
 import '../widgets/av.dart';
 import '../widgets/icons.dart';
+import 'draw.dart';
 import 'home.dart' show Tick;
 
 const reacts = ['❤️', '😂', '👍', '😮', '😢', '⭐', '🙏'];
@@ -72,7 +74,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (widget.mode == 'voice') _startRec();
       if (widget.mode == 'photo') _photo();
-      if (widget.mode == 'draw') toast(context, 'الرسم 🎨 يجي في التحديث الجاي');
+      if (widget.mode == 'draw') _draw();
     });
   }
 
@@ -446,15 +448,45 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       final bw = w != null && h != null && h > 0 ? min(240.0, 240 * min(1.0, (w / h) / .75)) : 240.0;
       final maxW = MediaQuery.of(context).size.width * .62;
       final double width = min(bw, maxW).toDouble();
-      final child = f.existsSync()
-          ? Image.file(f, width: width, fit: BoxFit.cover, gaplessPlayback: true)
-          : const Padding(padding: EdgeInsets.all(20), child: Text('جاري التحميل…', style: TextStyle(fontSize: 13, color: C.muted)));
+      final fr = ((m['fr'] as num?) ?? 0).toInt();
+      final child = !f.existsSync()
+          ? const Padding(padding: EdgeInsets.all(20), child: Text('جاري التحميل…', style: TextStyle(fontSize: 13, color: C.muted)))
+          : fr > 1 && w != null && h != null
+              ? FlipImg(file: f, fr: fr, width: width, aspect: w / h)
+              : Image.file(f, width: width, fit: BoxFit.cover, gaplessPlayback: true);
+      final cap = m['cap'] as String?;
+      final cmL = k == 'draw' ? List<String>.from((m['cm'] as List?) ?? []) : <String>[];
+      final fg = mine ? Colors.white : C.ink;
       return GestureDetector(
-        onTap: f.existsSync() ? () => _view(f) : null,
+        onTap: f.existsSync() ? () => _view(f, m) : null,
         child: Container(
           padding: const EdgeInsets.all(4),
           decoration: _bub(mine, sc),
-          child: ClipRRect(borderRadius: BorderRadius.circular(16), child: child),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            if (cap != null && cap.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(8, 4, 8, 6), child: Text(cap, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg))),
+            ClipRRect(borderRadius: BorderRadius.circular(16), child: child),
+            if (cmL.isNotEmpty && f.existsSync())
+              SizedBox(
+                width: width,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 6, 4, 2),
+                  child: Row(children: [
+                    for (final id in cmL.reversed.take(5).toList().reversed) Padding(padding: const EdgeInsetsDirectional.only(end: 2), child: Av(id, size: 22)),
+                    const SizedBox(width: 4),
+                    Expanded(child: Text(cmL.length > 1 ? '🤝 رسمة مشتركة' : '🤝 تنتظر أحد يكمّلها', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg))),
+                    if (!mine)
+                      GestureDetector(
+                        onTap: () => _complete(m, f),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(color: C.brand, borderRadius: BorderRadius.circular(99)),
+                          child: const Text('🖍️ كمّلها', style: TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                        ),
+                      ),
+                  ]),
+                ),
+              ),
+          ]),
         ),
       );
     }
@@ -514,7 +546,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     return n <= 12 ? n : 0;
   }
 
-  void _view(File f) {
+  void _view(File f, [Map<String, dynamic>? m]) {
+    final canDraw = m != null && (m['k'] == 'draw' || m['k'] == 'photo') && ((m['fr'] as num?) ?? 0) <= 1;
     Navigator.of(context).push(MaterialPageRoute(
       builder: (c) => Scaffold(
         backgroundColor: Colors.black,
@@ -525,9 +558,35 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             right: 12,
             child: IconButton(onPressed: () => Navigator.pop(c), icon: const Icon(Icons.close_rounded, color: Colors.white, size: 30)),
           ),
+          if (canDraw)
+            Positioned(
+              bottom: MediaQuery.of(c).padding.bottom + 24,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: Btn('🖍️ كمّل الرسمة', onTap: () {
+                  Navigator.pop(c);
+                  _complete(m!, f);
+                }),
+              ),
+            ),
         ]),
       ),
     ));
+  }
+
+  /* ---------------- الرسم ---------------- */
+  Future<void> _draw({Uint8List? base, String? rp, String? cap, List<String>? cmw}) async {
+    await player.stop();
+    if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => DrawScreen(chat: chat, base: base, rp: rp, cap: cap, cmw: cmw)));
+    _load();
+  }
+
+  Future<void> _complete(Map<String, dynamic> m, File f) async {
+    final b = await f.readAsBytes();
+    final cm = List<String>.from((m['cm'] as List?) ?? []);
+    _draw(base: b, rp: m['id'], cap: '🖍️ ${s.fem(s.me) ? 'كمّلت' : 'كمّل'} رسمة ${s.nm(m['s'])}', cmw: cm.isNotEmpty ? cm : null);
   }
 
   void _menu(Map<String, dynamic> m) {
@@ -634,7 +693,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         if (!typing) const SizedBox(height: 8),
         if (!typing)
           Row(children: [
-            Expanded(child: _tool('pen', 'رسم', const Color(0xFFFFF1E6), const Color(0xFF8A3A10), () => toast(context, 'الرسم 🎨 يجي في التحديث الجاي'))),
+            Expanded(child: _tool('pen', 'رسم', const Color(0xFFFFF1E6), const Color(0xFF8A3A10), _draw)),
             const SizedBox(width: 8),
             Expanded(child: _tool('cam', 'صورة', const Color(0xFFEAF1FC), const Color(0xFF1F4F9E), _photo)),
           ]),
@@ -738,4 +797,57 @@ class _Dots extends CustomPainter {
     out = img.encodeJpg(im, quality: 75);
   }
   return (out, im!.width, im.height);
+}
+
+
+/// رسمة متحركة (لقطات جنب بعض في صورة وحدة)
+class FlipImg extends StatefulWidget {
+  final File file;
+  final int fr;
+  final double width, aspect;
+  const FlipImg({super.key, required this.file, required this.fr, required this.width, required this.aspect});
+  @override
+  State<FlipImg> createState() => _FlipImgState();
+}
+
+class _FlipImgState extends State<FlipImg> {
+  ui.Image? im;
+  int i = 0;
+  Timer? t;
+  @override
+  void initState() {
+    super.initState();
+    widget.file.readAsBytes().then((b) => ui.instantiateImageCodec(b)).then((c) => c.getNextFrame()).then((f) {
+      if (!mounted) return;
+      setState(() => im = f.image);
+      t = Timer.periodic(const Duration(milliseconds: 400), (_) => mounted ? setState(() => i = (i + 1) % widget.fr) : null);
+    }).catchError((_) {});
+  }
+
+  @override
+  void dispose() {
+    t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: widget.width,
+        height: widget.width / widget.aspect,
+        child: im == null ? const SizedBox() : CustomPaint(painter: _FlipP(im!, i, widget.fr)),
+      );
+}
+
+class _FlipP extends CustomPainter {
+  final ui.Image im;
+  final int i, n;
+  _FlipP(this.im, this.i, this.n);
+  @override
+  void paint(Canvas c, Size s) {
+    final fw = im.width / n;
+    c.drawImageRect(im, Rect.fromLTWH(fw * i, 0, fw, im.height.toDouble()), Offset.zero & s, Paint()..filterQuality = FilterQuality.medium);
+  }
+
+  @override
+  bool shouldRepaint(covariant _FlipP o) => o.i != i || o.im != im;
 }

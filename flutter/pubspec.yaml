@@ -12,6 +12,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   flutter_svg: ^2.0.10
+  path_drawing: ^1.0.1
   shared_preferences: ^2.2.3
   webview_flutter: ">=4.10.0 <6.0.0"
   cryptography: ">=2.7.0 <4.0.0"
@@ -38,6 +39,7 @@ flutter:
     - assets/icons3d/
     - assets/brand/
     - assets/demo/
+    - assets/draw/
   fonts:
     - family: Plex
       fonts:

@@ -12,6 +12,7 @@ import 'core/remote.dart';
 import 'core/state.dart';
 import 'core/store.dart';
 import 'screens/chat.dart';
+import 'screens/draw.dart';
 import 'screens/home.dart';
 import 'screens/picker.dart';
 import 'screens/tabs.dart';
@@ -220,6 +221,12 @@ class _ShellState extends State<Shell> {
     for (final c in ['g', 'p:dad:k1', 'p:dad:k2']) {
       navKey.currentState?.push(MaterialPageRoute(builder: (_) => ChatScreen(chat: c)));
       await step('chat-${c.replaceAll(':', '_')}');
+      navKey.currentState?.pop();
+      await Future.delayed(const Duration(seconds: 1));
+    }
+    for (final d in ['page', 'trace', 'lesson']) {
+      navKey.currentState?.push(MaterialPageRoute(builder: (_) => DrawScreen(chat: 'g', demo: d)));
+      await step('draw-$d');
       navKey.currentState?.pop();
       await Future.delayed(const Duration(seconds: 1));
     }
