@@ -304,7 +304,7 @@ class DEngine {
       } else if (b2 == 'crayon') {
         final pa = Paint();
         final d = max(1.0, lw * .09);
-        steps(max(1, lw * .22), (x, y) {
+        steps(max(1.0, lw * .22), (x, y) {
           for (var k = 0; k < 7; k++) {
             final an = R() * 6.283, rr = sqrt(R()) * lw * .5;
             pa.color = col.withValues(alpha: .35 + R() * .45);
@@ -313,7 +313,7 @@ class DEngine {
         });
       } else if (b2 == 'spray') {
         final pa = Paint();
-        steps(max(1, lw * .35), (x, y) {
+        steps(max(1.0, lw * .35), (x, y) {
           for (var k = 0; k < 9; k++) {
             final an = R() * 6.283, rr = sqrt(R()) * lw * 1.3, d = max(1.0, lw * .06);
             pa.color = col.withValues(alpha: .55 + R() * .45);
@@ -321,7 +321,7 @@ class DEngine {
           }
         });
       } else if (b2 == 'water') {
-        steps(max(1, lw * .3), (x, y) {
+        steps(max(1.0, lw * .3), (x, y) {
           final r = lw * .7 * (.85 + R() * .3);
           final pa = Paint()
             ..shader = ui.Gradient.radial(Offset(x, y), r, [col.withValues(alpha: .1), col.withValues(alpha: .07), col.withValues(alpha: 0)], [0, .7, 1]);
@@ -330,7 +330,7 @@ class DEngine {
       } else if (b2 == 'glitter') {
         line(col.withValues(alpha: .35), lw * .7);
         final pa = Paint();
-        steps(max(1, lw * .5), (x, y) {
+        steps(max(1.0, lw * .5), (x, y) {
           if (R() < .45) return;
           final an = R() * 6.283, rr = R() * lw * .9, sx = x + cos(an) * rr, sy = y + sin(an) * rr, z = lw * (.18 + R() * .35);
           pa.color = R() < .4 ? col : _spark[(R() * _spark.length).floor()];

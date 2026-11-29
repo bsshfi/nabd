@@ -786,7 +786,10 @@ class _DrawState extends State<DrawScreen> {
 
   bool sending = false;
   Future<void> _send() async {
-    if (!E.hasInk || E.img == null) return toast(context, 'ارسم شي أول 🎨');
+    if (!E.hasInk || E.img == null) {
+      toast(context, 'ارسم شي أول 🎨');
+      return;
+    }
     if (sending || busy) return;
     sending = true;
     if (recOn) await _stopVoice();
@@ -1082,7 +1085,10 @@ class _DrawState extends State<DrawScreen> {
                 ),
               if (f.length < 6)
                 _smallBtn('📸 لقطة', () {
-                  if (!E.hasInk) return toast(context, 'ارسم شي أول 🎨');
+                  if (!E.hasInk) {
+                    toast(context, 'ارسم شي أول 🎨');
+                    return;
+                  }
                   setState(() {
                     f.add(_frameShot());
                     frDirty = false;
