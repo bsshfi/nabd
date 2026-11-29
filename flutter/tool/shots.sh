@@ -12,7 +12,7 @@ adb shell wm density 440
 adb shell settings put system font_scale 1.0
 adb install -r build/app/outputs/flutter-apk/app-release.apk
 adb shell pm grant com.wamdarc.nabd android.permission.POST_NOTIFICATIONS || true
-adb shell am start -W -n com.wamdarc.nabd/.MainActivity
+adb shell am start -n com.wamdarc.nabd/.MainActivity
 sleep 30
 fg() { adb shell am start -n com.wamdarc.nabd/.MainActivity >/dev/null 2>&1; sleep 3; }
 fg
