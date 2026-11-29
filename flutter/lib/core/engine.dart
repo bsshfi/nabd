@@ -16,7 +16,7 @@ class Engine {
   static final _ready = Completer<void>();
   static final Map<String, Uint8List> _cache = {};
   static final Map<String, Completer<Uint8List?>> _wait = {};
-  static final Map<String, Map> _presets = {};
+  static final Map<String, dynamic> _presets = {};
 
   static const _glue = r'''
 function __png(id, svg, px){

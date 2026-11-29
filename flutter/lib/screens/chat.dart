@@ -445,7 +445,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       final w = (m['w'] as num?)?.toDouble(), h = (m['h'] as num?)?.toDouble();
       final bw = w != null && h != null && h > 0 ? min(240.0, 240 * min(1.0, (w / h) / .75)) : 240.0;
       final maxW = MediaQuery.of(context).size.width * .62;
-      final width = min(bw, maxW);
+      final double width = min(bw, maxW).toDouble();
       final child = f.existsSync()
           ? Image.file(f, width: width, fit: BoxFit.cover, gaplessPlayback: true)
           : const Padding(padding: EdgeInsets.all(20), child: Text('جاري التحميل…', style: TextStyle(fontSize: 13, color: C.muted)));
