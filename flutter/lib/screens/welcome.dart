@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../core/state.dart';
 import '../theme.dart';
+import 'create.dart';
 
 /// شاشة الترحيب: الدخول بكود العائلة
 class Welcome extends StatefulWidget {
@@ -90,7 +91,7 @@ class _WelcomeState extends State<Welcome> {
           const SizedBox(height: 22),
           const Text('أول مرة تستخدم نبض؟', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: C.muted)),
           const SizedBox(height: 8),
-          Btn('أنشئ عائلة جديدة', line: true, onTap: () => toast(context, 'إنشاء عائلة جديدة يجي في التحديث الجاي — الحين ادخل بكود عائلتك')),
+          Btn('أنشئ عائلة جديدة', line: true, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CreateFamily()))),
         ]),
       ),
     );

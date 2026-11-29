@@ -7,11 +7,13 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/api.dart';
 import '../core/config.dart';
 import '../core/state.dart';
 import '../core/store.dart';
 import '../theme.dart';
 import '../widgets/av.dart';
+import '../widgets/member_form.dart';
 import '../widgets/pin.dart';
 import 'chat.dart';
 
@@ -123,6 +125,28 @@ class _GalleryState extends State<Gallery> {
 class MeTab extends StatelessWidget {
   final VoidCallback onSwitch;
   const MeTab({super.key, required this.onSwitch});
+
+  /// تعديل صورتي (واسمي للوالدين) — editMe في app.js
+  Future<void> _edit(BuildContext context) async {
+    final s = S.I, me = s.me!;
+    final m = s.member(me);
+    if (m == null) return;
+    final adminMe = s.isAdmin(me), parentMe = s.isParent(me) && s.devTrusted.contains(me);
+    final d = await memberForm(context, m: {'id': me, ...m}, lockKind: true, avatarOnly: !adminMe, lockName: !(adminMe || parentMe));
+    if (d == null) return;
+    try {
+      await s.saveProfile(() {
+        final members = Map<String, dynamic>.from(s.prof['members'] as Map);
+        final cur = Map<String, dynamic>.from((members[me] ?? m) as Map);
+        members[me] = {...cur, 'av': d['av'], 'name': (adminMe || parentMe) ? d['name'] : cur['name'], 'g': adminMe ? d['g'] : cur['g'], 'bd': adminMe ? d['bd'] : cur['bd']};
+        s.prof['members'] = members;
+      });
+      if (context.mounted) toast(context, 'انحفظ ✓');
+    } on ApiErr catch (e) {
+      await s.loadFamily().catchError((_) {});
+      if (context.mounted) toast(context, e.network ? 'ما فيه اتصال بالإنترنت' : 'ما قدرنا نحفظ، جرّب مرة ثانية');
+    }
+  }
   @override
   Widget build(BuildContext context) {
     final s = S.I;
@@ -140,7 +164,7 @@ class MeTab extends StatelessWidget {
             Text(s.isParent(s.me) ? (s.fem(s.me) ? 'أم' : 'أب') : (s.fem(s.me) ? 'بنت' : 'ولد'), style: const TextStyle(color: C.muted)),
             if (bd != null) Text(bd.days == 0 ? '🎂 اليوم عيد ميلادك!' : '🎈 عيد ميلادك بعد ${bd.days} يوم', style: const TextStyle(color: C.muted, fontSize: 13.5)),
             const SizedBox(height: 14),
-            const Text('تعديل الشخصية (الشكل واللبس والشعر) يجي في التحديث الجاي ✨', textAlign: TextAlign.center, style: TextStyle(color: C.soft, fontSize: 12.5)),
+            Btn('✏️ عدّل شخصيتي', onTap: () => _edit(context)),
           ]),
         ),
       ),

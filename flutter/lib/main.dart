@@ -24,7 +24,8 @@ Future<void> main() async {
   FlutterCryptography.enable();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.dark, systemNavigationBarColor: Colors.transparent));
-  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  // نخفي أزرار التنقل تحت (ترجع بسحبة من تحت) ونخلي شريط الساعة فوق
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: [SystemUiOverlay.top]);
   await Store.init();
   if (Config.demo) await _seedDemo();
   await S.I.load();
@@ -161,7 +162,16 @@ class _ShellState extends State<Shell> {
   void initState() {
     super.initState();
     s.onFresh = _fresh;
+    s.addListener(_r);
   }
+
+  @override
+  void dispose() {
+    s.removeListener(_r);
+    super.dispose();
+  }
+
+  void _r() => mounted ? setState(() {}) : null;
 
   void _switch() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const Picker(all: false)));
 

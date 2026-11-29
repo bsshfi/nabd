@@ -58,26 +58,24 @@ class _PickerState extends State<Picker> {
         await showPin(context, title: 'رمز المدير', sub: 'أول مرة لـ${s.nm(id)} على هذا الجهاز — يحتاج تأكيد المدير', onDone: (a, _) async {
           try {
             await s.use(id, pin: p, adminPin: a);
-            if (mounted) Navigator.pop(context);
-            _done();
             return null;
           } on ApiErr catch (e2) {
             return _err(e2);
           }
         });
+        if (s.me == id) _done();
       }
       return;
     }
     await showPin(context, title: 'الرمز السري', sub: s.nm(id), who: id, onDone: (p, _) async {
       try {
         await s.use(id, pin: p);
-        if (mounted) Navigator.pop(context);
-        _done();
         return null;
       } on ApiErr catch (e) {
         return _err(e);
       }
     });
+    if (s.me == id) _done();
   }
 
   void _done() {

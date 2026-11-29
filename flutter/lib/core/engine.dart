@@ -31,7 +31,7 @@ function __png(id, svg, px){
 }
 window.chPng = function(id, ch, px){ try { __png(id, CH.svg(ch, true).replace('<svg ', '<svg width="'+px+'" height="'+px+'" '), px); } catch(e){ Eng.postMessage(id + '|'); } };
 window.anPng = function(id, a, px){ var x = AVATARS[a]; if(!x){ Eng.postMessage(id + '|'); return; } __png(id, '<svg xmlns="http://www.w3.org/2000/svg" width="'+px+'" height="'+px+'" viewBox="0 0 64 64">'+x.s+'</svg>', px); };
-window.presets = function(){ return JSON.stringify({pm:CH.presetFor('parent','m'), pf:CH.presetFor('parent','f'), cm:CH.presetFor('child','m'), cf:CH.presetFor('child','f'), animals: Object.keys(AVATARS).map(function(k){return {k:k, n:AVATARS[k].n, bg:AVATARS[k].bg};}), bgs: AV_BGS, emoji: AV_EMOJI, P: CH.PRESETS}); };
+window.presets = function(){ return JSON.stringify({pm:CH.presetFor('parent','m'), pf:CH.presetFor('parent','f'), cm:CH.presetFor('child','m'), cf:CH.presetFor('child','f'), animals: Object.keys(AVATARS).map(function(k){return {k:k, n:AVATARS[k].n, bg:AVATARS[k].bg};}), bgs: AV_BGS, emoji: AV_EMOJI, P: CH.PRESETS, SKIN: CH.SKIN, HAIRC: CH.HAIRC, CLOTH: CH.CLOTH, HIJABC: CH.HIJABC, HAIRS: CH.HAIRS, HEADS: CH.HEADS, OUTFITS: CH.OUTFITS, FACES: CH.FACES, BEARDS: CH.BEARDS, GLASSES: CH.GLASSES}); };
 ''';
 
   /// تُستدعى مرة وحدة من جذر التطبيق

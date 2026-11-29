@@ -17,6 +17,12 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # مفتاح رفع Google Play (يضيفه باسل في Settings → Secrets → Actions)
+      NABD_KEYSTORE_BASE64: ${{ secrets.NABD_KEYSTORE_BASE64 }}
+      NABD_KEYSTORE_PASSWORD: ${{ secrets.NABD_KEYSTORE_PASSWORD }}
+      NABD_KEY_ALIAS: ${{ secrets.NABD_KEY_ALIAS }}
+      NABD_KEY_PASSWORD: ${{ secrets.NABD_KEY_PASSWORD }}
     defaults:
       run:
         working-directory: flutter
@@ -54,3 +60,24 @@ jobs:
             gh release create android-test --target "${GITHUB_SHA}" --prerelease --title "نبض | NABD — نسخة تجريبية للأندرويد" --notes "آخر نسخة تجريبية."
           gh release upload android-test nabd-test.apk --clobber
           gh release edit android-test --notes "آخر نسخة تجريبية (Flutter) — رقم البناء ${BN}"
+
+      # ---- نسخة متجر Google Play (AAB موقّع بمفتاح الرفع) — تنبني بس لو المفاتيح موجودة ----
+      - name: بناء نسخة Google Play (AAB)
+        if: env.NABD_KEYSTORE_BASE64 != ''
+        run: |
+          echo "$NABD_KEYSTORE_BASE64" | base64 -d > android/app/upload.jks
+          export NABD_PLAY=1
+          flutter build appbundle --release --build-number=$BN --build-name=5.0.0 || (sleep 45; flutter build appbundle --release --build-number=$BN --build-name=5.0.0)
+          cp build/app/outputs/bundle/release/app-release.aab nabd-play-$BN.aab
+          rm -f android/app/upload.jks
+
+      - name: نشر ملف المتجر
+        if: env.NABD_KEYSTORE_BASE64 != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view play-store >/dev/null 2>&1 || \
+            gh release create play-store --target "${GITHUB_SHA}" --prerelease --title "نبض | NABD — ملف Google Play" --notes "ملف AAB للرفع على Google Play Console."
+          for f in $(gh release view play-store --json assets -q '.assets[].name'); do gh release delete-asset play-store "$f" -y; done
+          gh release upload play-store nabd-play-$BN.aab --clobber
+          gh release edit play-store --notes "ملف Google Play — رقم البناء ${BN} — الإصدار 5.0.0"

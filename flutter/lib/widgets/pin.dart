@@ -44,7 +44,10 @@ class _PinPadState extends State<PinPad> with SingleTickerProviderStateMixin {
       setState(() => busy = true);
       final e = await widget.onDone(v, (t) => setState(() => sub = t));
       if (!mounted) return;
-      if (e == null) return;
+      if (e == null) {
+        if (mounted && Navigator.of(context).canPop()) Navigator.of(context).pop();
+        return;
+      }
       setState(() {
         busy = false;
         v = '';
@@ -138,7 +141,6 @@ Future<String?> setPinFlow(BuildContext context, String title) async {
       return 'ما تطابق، اكتبه من جديد';
     }
     done = p;
-    if (context.mounted) Navigator.pop(context);
     return null;
   });
   return done;
@@ -162,8 +164,7 @@ void parentGate(BuildContext context, String why, VoidCallback fn) {
   showPin(context, title: 'رمز وليّ الأمر', sub: why, onDone: (p, _) async {
     try {
       await Api.post('/pin/check', {'pin': p});
-      if (context.mounted) Navigator.pop(context);
-      fn();
+      Future.microtask(fn);
       return null;
     } on ApiErr catch (e) {
       return pinErr(e);

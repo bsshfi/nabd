@@ -38,6 +38,8 @@ class S extends ChangeNotifier with WidgetsBindingObserver {
   void Function(List<Map<String, dynamic>> fresh)? onFresh;
   void Function()? onLost;
 
+  void refresh() => notifyListeners();
+
   bool get joined => acct != null && acct!['token'] != null;
 
   /* ---------------- التحميل ---------------- */
@@ -254,6 +256,67 @@ class S extends ChangeNotifier with WidgetsBindingObserver {
     rev = (f['rev'] as num?)?.toInt() ?? 0;
     await Future.wait([Store.set('profile', {'rev': rev, 'data': prof}), Store.set('roles', roles), Store.set('fam', fam), _saveDev()]);
     notifyListeners();
+  }
+
+  /// إنشاء عائلة جديدة (createFamily في app.js). me و list: {id, name, kind, g, av, bd}
+  Future<String?> createFamily(String famName, Map<String, dynamic> meM, List<Map<String, dynamic>> list, String pin) async {
+    try {
+      final raw = randBytes(32), code = Crypt.newCode(), keyB64 = b64e(raw);
+      Crypt.setKey(keyB64);
+      final p = <String, dynamic>{'name': famName, 'members': {}, 'order': [], 'created': DateTime.now().millisecondsSinceEpoch};
+      for (final m in [meM, ...list]) {
+        (p['members'] as Map)[m['id']] = {'name': m['name'], 'kind': m['kind'], 'g': m['g'], 'av': m['av'], 'bd': m['bd'] ?? ''};
+        (p['order'] as List).add(m['id']);
+      }
+      final w = await Crypt.wrapKey(code, raw);
+      final blob = await Crypt.encJSON(p);
+      final j = await Api.post('/family/create', {
+        ...w,
+        'blob': blob,
+        'owner': {'id': meM['id'], 'pin': pin},
+        'members': list.map((m) => {'id': m['id'], 'kind': m['kind']}).toList(),
+        'dev': _devInfo(),
+      });
+      acct = {'fam': j['fam'], 'dev': j['dev'], 'token': j['token'], 'key': keyB64, 'code': code, 'created': j['created']};
+      Api.token = j['token'];
+      prof = p;
+      rev = 1;
+      fam = {'created': j['created'], 'owner': meM['id'], 'auto_del': 30, 'update_req': 0};
+      roles = [
+        {'id': meM['id'], 'kind': 'parent', 'admin': true, 'pin': true},
+        ...list.map((m) => {'id': m['id'], 'kind': m['kind'], 'admin': false, 'pin': false}),
+      ];
+      devMembers = [meM['id']];
+      devTrusted = [meM['id']];
+      me = meM['id'];
+      await Future.wait([Store.set('acct', acct), Store.set('profile', {'rev': 1, 'data': prof}), Store.set('roles', roles), Store.set('fam', fam), _saveDev(), Store.set('me', me)]);
+      notifyListeners();
+      return null;
+    } on ApiErr catch (e) {
+      return e.network ? 'ما فيه اتصال بالإنترنت.' : 'ما قدرنا ننشئ العائلة، جرّب مرة ثانية.';
+    } catch (_) {
+      return 'ما قدرنا ننشئ العائلة، جرّب مرة ثانية.';
+    }
+  }
+
+  /// حفظ بيانات العائلة المشفّرة (saveProfile): apply يعدّل prof، ويعيد المحاولة لو تغيّرت من جهاز ثاني
+  Future<void> saveProfile(void Function() apply, {List<Map>? add, List<String>? remove, bool retried = false}) async {
+    apply();
+    final r = rev + 1;
+    try {
+      final blob = await Crypt.encJSON(prof);
+      await Api.post('/profile', {'member': me, 'blob': blob, 'rev': r, 'add': add ?? [], 'remove': remove ?? []});
+      rev = r;
+      await Store.set('profile', {'rev': r, 'data': prof});
+      notifyListeners();
+      syncNow();
+    } on ApiErr catch (e) {
+      if (e.error == 'stale') {
+        await loadFamily();
+        if (!retried) return saveProfile(apply, add: add, remove: remove, retried: true);
+      }
+      rethrow;
+    }
   }
 
   /* ---------------- المزامنة ---------------- */
