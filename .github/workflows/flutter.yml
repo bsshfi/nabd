@@ -89,7 +89,7 @@ jobs:
         run: |
           echo "$NABD_KEYSTORE_BASE64" | base64 -d > android/app/upload.jks
           export NABD_PLAY=1
-          flutter build appbundle --release --build-number=$BN --build-name=5.0.0 || (sleep 45; flutter build appbundle --release --build-number=$BN --build-name=5.0.0)
+          flutter build appbundle --release --build-number=$BN --build-name=5.0.0 --dart-define=STORE=play || (sleep 45; flutter build appbundle --release --build-number=$BN --build-name=5.0.0 --dart-define=STORE=play)
           cp build/app/outputs/bundle/release/app-release.aab nabd-play-$BN.aab
           rm -f android/app/upload.jks
 
