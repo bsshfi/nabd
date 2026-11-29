@@ -19,12 +19,12 @@ shot 01-home
 adb shell input swipe 540 1700 540 900 500; sleep 3; shot 02-home-mid
 adb shell input swipe 540 1700 540 700 500; sleep 3; shot 03-home-end
 adb shell input swipe 540 700 540 2000 300; sleep 1; adb shell input swipe 540 700 540 2000 300; sleep 2
-# بطاقة محادثة العائلة
-adb shell input tap 700 1500; sleep 4; shot 08-chat; adb shell input keyevent KEYCODE_BACK; sleep 2
 # الشريط السفلي: مركزه على ارتفاع 2400 - (14+34)*2.75
 Y=2268
 for t in "741 04-album" "541 05-stars" "341 06-me" "141 07-settings"; do
   set -- $t; adb shell input tap $1 $Y; sleep 6; shot $2
 done
 adb shell input tap 941 $Y; sleep 3
+# بطاقة محادثة العائلة (آخر شي)
+adb shell input tap 700 1720; sleep 4; shot 08-chat
 adb logcat -d -s flutter > shots/flutter-log.txt || true
