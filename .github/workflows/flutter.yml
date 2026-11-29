@@ -61,6 +61,28 @@ jobs:
           gh release upload android-test nabd-test.apk --clobber
           gh release edit android-test --notes "آخر نسخة تجريبية (Flutter) — رقم البناء ${BN}"
 
+      - name: تنبيه الأجهزة بالتحديث (app-config.json على main)
+        working-directory: ${{ runner.temp }}
+        run: |
+          git clone -q --depth 1 -b main "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" cfg
+          cd cfg
+          python3 - <<PY
+          import json, os
+          p = 'app-config.json'
+          d = json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {}
+          a = d.setdefault('android', {'minBuild': 0})
+          a['latestBuild'] = int(os.environ['BN'])
+          a.setdefault('title', 'فيه تحديث جديد 🎉')
+          a.setdefault('message', 'فيه نسخة أحدث من نبض | NABD ✨ حدّثها عشان توصلك آخر الإضافات.')
+          a['url'] = 'https://github.com/bsshfi/nabd/releases/download/android-test/nabd-test.apk'
+          d.setdefault('play', {'minBuild': 0, 'latestBuild': 0})
+          json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+          open(p, 'a').write('\n')
+          PY
+          git add app-config.json
+          git -c user.name="github-actions" -c user.email="actions@github.com" commit -qm "app-config: Android build ${BN}" || exit 0
+          git push -q origin main
+
       # ---- نسخة متجر Google Play (AAB موقّع بمفتاح الرفع) — تنبني بس لو المفاتيح موجودة ----
       - name: بناء نسخة Google Play (AAB)
         if: env.NABD_KEYSTORE_BASE64 != ''

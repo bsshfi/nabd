@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/config.dart';
 import 'core/crypt.dart';
 import 'core/engine.dart';
+import 'core/remote.dart';
 import 'core/state.dart';
 import 'core/store.dart';
 import 'screens/chat.dart';
@@ -163,11 +164,16 @@ class _ShellState extends State<Shell> {
     super.initState();
     s.onFresh = _fresh;
     s.addListener(_r);
+    _life = AppLifecycleListener(onResume: () => Remote.check(context));
+    WidgetsBinding.instance.addPostFrameCallback((_) => Remote.check(context));
   }
+
+  late final AppLifecycleListener _life;
 
   @override
   void dispose() {
     s.removeListener(_r);
+    _life.dispose();
     super.dispose();
   }
 

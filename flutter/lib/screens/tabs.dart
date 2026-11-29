@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api.dart';
 import '../core/config.dart';
+import '../core/remote.dart';
 import '../core/state.dart';
 import '../core/store.dart';
 import '../theme.dart';
@@ -227,6 +228,7 @@ class SettingsTab extends StatelessWidget {
         _row('💜', 'حول التطبيق', onTap: () => _about(context)),
         _row('🔗', 'مشاركة التطبيق', onTap: () => SharePlus.instance.share(ShareParams(text: 'نبض | NABD — تواصل العائلة فقط 💜\n${Config.site}'))),
         _row('✉️', 'تواصل معنا', sub: Config.mail, onTap: () => launchUrl(Uri.parse('mailto:${Config.mail}'))),
+        _row('🔄', 'البحث عن تحديث', onTap: () => Remote.check(context, manual: true)),
         _row('🔒', 'سياسة الخصوصية', onTap: () => launchUrl(Uri.parse('${Config.site}/privacy.html'), mode: LaunchMode.inAppBrowserView)),
       ]),
       const SizedBox(height: 8),
