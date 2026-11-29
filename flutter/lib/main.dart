@@ -64,18 +64,50 @@ Future<void> _seedDemo() async {
   await Store.set('fam', {'created': now - 90 * 86400000, 'owner': 'dad', 'links': []});
   await Store.set('dev', {'members': ['dad'], 'trusted': ['dad']});
   await Store.set('me', 'dad');
-  const msgs = [
-    ['g', 'k1', 'صباح الخير بابا ☀️', -50],
-    ['g', 'dad', 'صباح النور يا نورة 💛', -48],
-    ['g', 'k2', 'بابا متى ترجع؟', -30],
-    ['g', 'mom', 'الغدا جاهز 🍽️', -20],
-    ['p:dad:k1', 'k1', 'بابا شفت رسمتي؟', -15],
-    ['p:dad:k1', 'dad', 'حلوة مرة! ⭐', -10],
-    ['p:dad:k2', 'k2', '🚗🚗', -5],
+  // محادثات العرض: كتابة، صوت، رسمات بنجوم، وتفاعلات
+  final m0 = now - 3 * 3600000;
+  final list = <Map<String, dynamic>>[
+    {'chat': 'g', 's': 'mom', 'k': 'text', 'text': 'صباح الخير يا أحلى عائلة ☀️', 'dt': 0},
+    {'chat': 'g', 's': 'k1', 'k': 'text', 'text': 'صباح النور ماما 💕', 'dt': 2},
+    {'chat': 'g', 's': 'k3', 'k': 'draw', 'img': 'draw1', 'w': 900, 'h': 1100, 'dt': 20, 're': {'dad': '⭐', 'mom': '❤️'}},
+    {'chat': 'g', 's': 'dad', 'k': 'text', 'text': 'ما شاء الله يا فهد! رسمة تجنن 🌈⭐', 'dt': 22, 're': {'k3': '😍'}},
+    {'chat': 'g', 's': 'k2', 'k': 'voice', 'dur': 6.4, 'dt': 40},
+    {'chat': 'g', 's': 'mom', 'k': 'text', 'text': 'الغدا جاهز 🍽️ تعالوا', 'dt': 95},
+    {'chat': 'g', 's': 'k1', 'k': 'text', 'text': '🏃‍♀️🏃‍♀️', 'dt': 96},
+    {'chat': 'p:dad:k1', 's': 'k1', 'k': 'text', 'text': 'بابا متى ترجع من الدوام؟', 'dt': 120},
+    {'chat': 'p:dad:k1', 's': 'dad', 'k': 'voice', 'dur': 4.2, 'dt': 122},
+    {'chat': 'p:dad:k1', 's': 'k1', 'k': 'text', 'text': 'تمام 👍 أنتظرك نلعب', 'dt': 124, 're': {'dad': '❤️'}},
+    {'chat': 'p:dad:k1', 's': 'dad', 'k': 'text', 'text': 'أكيد يا بطلة 💪', 'dt': 125},
+    {'chat': 'p:dad:k2', 's': 'k2', 'k': 'draw', 'img': 'draw2', 'w': 900, 'h': 900, 'dt': 150, 're': {'dad': '⭐'}},
+    {'chat': 'p:dad:k2', 's': 'dad', 'k': 'text', 'text': 'سيارة سريعة 🏎️ شاطر', 'dt': 151},
+    {'chat': 'p:dad:k2', 's': 'k2', 'k': 'text', 'text': 'شكراً بابا 😍', 'dt': 170},
+    {'chat': 'p:dad:mom', 's': 'mom', 'k': 'text', 'text': 'لا تنسى الحليب والخبز 🥛🍞', 'dt': 175},
+    {'chat': 'p:dad:k3', 's': 'k3', 'k': 'text', 'text': '❤️❤️❤️', 'dt': 178},
   ];
-  for (var i = 0; i < msgs.length; i++) {
-    final m = msgs[i];
-    await Store.put({'id': 'm$i', 'chat': m[0], 's': m[1], 'k': 'text', 'text': m[2], 't': now + (m[3] as int) * 60000, 'st': {}, 'r': m[1] == 'dad' ? ['dad'] : []});
+  final wf = [.3, .5, .8, .6, .9, .7, .4, .6, 1.0, .8, .5, .7, .9, .6, .4, .7, .8, .5, .3, .6, .8, .7, .5, .4, .6, .3, .5, .4];
+  for (var i = 0; i < list.length; i++) {
+    final x = list[i];
+    final mine = x['s'] == 'dad', last = i >= list.length - 3;
+    final m = <String, dynamic>{
+      'id': 'm$i', 'chat': x['chat'], 's': x['s'], 'k': x['k'], 't': m0 + (x['dt'] as int) * 60000,
+      'st': mine ? {for (final o in ['mom', 'k1', 'k2', 'k3']) o: 2} : {}, 'r': mine || !last ? ['dad'] : [],
+      if (x['text'] != null) 'text': x['text'],
+      if (x['re'] != null) 're': x['re'],
+    };
+    if (x['k'] == 'voice') {
+      m['dur'] = x['dur'];
+      m['wf'] = wf;
+      m['mime'] = 'audio/mp4';
+    }
+    if (x['img'] != null) {
+      final b = await rootBundle.load('assets/demo/${x['img']}.png');
+      await Store.saveMedia('m$i', b.buffer.asUint8List());
+      m['f'] = 1;
+      m['mime'] = 'image/png';
+      m['w'] = x['w'];
+      m['h'] = x['h'];
+    }
+    await Store.put(m);
   }
 }
 
@@ -164,16 +196,46 @@ class _ShellState extends State<Shell> {
     super.initState();
     s.onFresh = _fresh;
     s.addListener(_r);
-    _life = AppLifecycleListener(onResume: () => Remote.check(context));
-    WidgetsBinding.instance.addPostFrameCallback((_) => Remote.check(context));
+    if (Config.demo) {
+      _demoTour();
+    } else {
+      _life = AppLifecycleListener(onResume: () => Remote.check(context));
+      WidgetsBinding.instance.addPostFrameCallback((_) => Remote.check(context));
+    }
   }
 
-  late final AppLifecycleListener _life;
+  AppLifecycleListener? _life;
+
+  /// نسخة العرض فقط: يتنقّل بين الصفحات لحاله، ويكتب في السجل متى يصوّر الجهاز (لقطات المتجر)
+  Future<void> _demoTour() async {
+    await Future.delayed(const Duration(seconds: 14));
+    Future<void> step(String n) async {
+      await Future.delayed(const Duration(seconds: 4));
+      // ignore: avoid_print
+      print('NABDSHOT $n');
+      await Future.delayed(const Duration(seconds: 3));
+    }
+
+    await step('home');
+    for (final c in ['g', 'p:dad:k1', 'p:dad:k2']) {
+      navKey.currentState?.push(MaterialPageRoute(builder: (_) => ChatScreen(chat: c)));
+      await step('chat-${c.replaceAll(':', '_')}');
+      navKey.currentState?.pop();
+      await Future.delayed(const Duration(seconds: 1));
+    }
+    for (var i = 1; i < 5; i++) {
+      if (mounted) setState(() => tab = i);
+      await step('tab$i');
+    }
+    if (mounted) setState(() => tab = 0);
+    // ignore: avoid_print
+    print('NABDSHOT done');
+  }
 
   @override
   void dispose() {
     s.removeListener(_r);
-    _life.dispose();
+    _life?.dispose();
     super.dispose();
   }
 
