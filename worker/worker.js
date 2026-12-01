@@ -470,6 +470,12 @@ export default {
       if (p === '/sub' && req.method === 'POST') {
         const b = await req.json().catch(() => ({}));
         if (b.off) { await env.DB.prepare('UPDATE devices SET endpoint=NULL WHERE id=?').bind(D.id).run(); return json({ ok: true }); }
+        // تطبيق الأندرويد: رمز Firebase بدل اشتراك المتصفح
+        if (typeof b.fcm === 'string') {
+          if (!/^[A-Za-z0-9_:.-]{20,400}$/.test(b.fcm)) return json({ error: 'bad' }, 400);
+          await env.DB.prepare("UPDATE devices SET endpoint=?, p256dh=NULL, auth=NULL, notif='granted' WHERE id=?").bind('fcm:' + b.fcm, D.id).run();
+          return json({ ok: true });
+        }
         if (typeof b.endpoint !== 'string' || !okPush(b.endpoint) || b.endpoint.length > 1000) return json({ error: 'bad' }, 400);
         const k = b.keys || {};
         await env.DB.prepare("UPDATE devices SET endpoint=?, p256dh=?, auth=?, notif='granted' WHERE id=?")
@@ -730,6 +736,10 @@ async function vapid(env) {
   return (vapidCache = { pub: c.vapid_public, priv: c.vapid_private });
 }
 async function push(env, rows, item) {
+  // أجهزة الأندرويد (Firebase) لحالها، والباقي Web Push مثل قبل
+  const fcm = rows.filter((r) => String(r.endpoint || '').startsWith('fcm:'));
+  if (fcm.length) await pushFCM(env, fcm, item);
+  rows = rows.filter((r) => !String(r.endpoint || '').startsWith('fcm:'));
   if (!rows.length) return;
   const v = await vapid(env);
   // الأجهزة القديمة (بدون مفاتيح): نحفظ التفاصيل في pending ويسحبها الجهاز
@@ -757,6 +767,49 @@ async function push(env, rows, item) {
     } catch (e) {}
   }));
 }
+/* ---------- إشعارات الأندرويد (Firebase Cloud Messaging v1) ----------
+   مفتاح حساب الخدمة في متغير سري FCM_SA (ملف JSON كامل). نرسل نفس البيانات المشفّرة اللي يستلمها المتصفح، والتطبيق يكتب النص بنفسه. */
+let fcmTok = null;
+async function fcmAccess(sa) {
+  if (fcmTok && fcmTok.exp > Date.now() + 60e3) return fcmTok.t;
+  const now = Math.floor(Date.now() / 1000);
+  const enc = (o) => b64uEnc(new TextEncoder().encode(JSON.stringify(o)));
+  const data = enc({ alg: 'RS256', typ: 'JWT' }) + '.' + enc({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 });
+  const pem = sa.private_key.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(data)));
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=' + data + '.' + b64uEnc(sig) });
+  const j = await r.json();
+  if (!j.access_token) throw new Error('fcm auth');
+  fcmTok = { t: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
+  return fcmTok.t;
+}
+async function pushFCM(env, rows, item) {
+  let sa;
+  try { sa = JSON.parse(env.FCM_SA || ''); } catch (e) { return; }
+  if (!sa || !sa.private_key || !sa.project_id) return;
+  let t;
+  try { t = await fcmAccess(sa); } catch (e) { return; }
+  let j = JSON.stringify(item);
+  if (j.length > 3500) { const x = Object.assign({}, item); delete x.b; j = JSON.stringify(x); }
+  const url = 'https://fcm.googleapis.com/v1/projects/' + sa.project_id + '/messages:send';
+  await Promise.all(rows.map(async (r) => {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: { token: r.endpoint.slice(4), data: { j }, android: { priority: 'HIGH', ttl: item.t === 'n' ? '600s' : '86400s' } } })
+      });
+      if (res.status === 404 || res.status === 400) {
+        const e = await res.json().catch(() => ({}));
+        const code = ((e.error && e.error.details) || []).map((d) => d.errorCode).join(',');
+        if (res.status === 404 || /UNREGISTERED|INVALID_ARGUMENT/.test(code)) await env.DB.prepare('UPDATE devices SET endpoint=NULL WHERE id=?').bind(r.id).run();
+      }
+    } catch (e) {}
+  }));
+}
+
 /* تشفير محتوى الإشعار (Web Push, aes128gcm) */
 async function hmac(key, data) {
   const k = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
