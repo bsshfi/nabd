@@ -38,6 +38,13 @@ class S extends ChangeNotifier with WidgetsBindingObserver {
   void Function(List<Map<String, dynamic>> fresh)? onFresh;
   void Function()? onLost;
 
+  /* النبضة */
+  String notif = 'default';
+  final Map<String, Map<String, dynamic>> nudges = {}; // النبضات اللي أرسلتها (للبطاقة)
+  final Set<String> nudgeShown = {};
+  void Function(Map<String, dynamic> d)? onNudge; // نبضة وصلت (نعرض الشاشة)
+  void Function(Map<String, dynamic> d)? onNudgeState;
+
   void refresh() => notifyListeners();
 
   bool get joined => acct != null && acct!['token'] != null;
@@ -339,7 +346,7 @@ class S extends ChangeNotifier with WidgetsBindingObserver {
     var changed = false, needFam = false;
     final fresh = <Map<String, dynamic>>[];
     try {
-      final r = await Api.post('/sync', {..._devInfo(), 'notif': 'granted', 'ack': ack, 'evAck': evAck});
+      final r = await Api.post('/sync', {..._devInfo(), 'notif': notif, 'ack': ack, 'evAck': evAck});
       if (r['roles'] is List) roles = List<Map<String, dynamic>>.from((r['roles'] as List).map((e) => Map<String, dynamic>.from(e as Map)));
       if (r['fam'] is Map) fam = Map<String, dynamic>.from(r['fam'] as Map);
       if (r['dev'] is Map) {
@@ -460,6 +467,13 @@ class S extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<bool> _events(List evs) async {
     var changed = false;
+    // نبضات انتهت (وقّفها الأب أو انشافت) ما نعرضها
+    final ended = <String>{};
+    for (final e0 in evs) {
+      final e = e0 as Map;
+      final d = (e['d'] as Map?) ?? {};
+      if (e['t'] == 'nudge_state' && RegExp('stopped|seen|expired').hasMatch('${d['state']}')) ended.add('${d['id']}');
+    }
     for (final e0 in evs) {
       final e = Map<String, dynamic>.from(e0 as Map);
       _evAcks.add((e['id'] as num).toInt());
@@ -484,6 +498,20 @@ class S extends ChangeNotifier with WidgetsBindingObserver {
           if (d['quiet'] != null) fam['quiet'] = d['quiet'];
           changed = true;
           await autoDelete();
+        case 'nudge':
+          final at = ((d['at'] ?? e['at'] ?? 0) as num).toInt();
+          if (!ended.contains(d['id']) && DateTime.now().millisecondsSinceEpoch - at < 10 * 60000) showNudge(d);
+        case 'nudge_state':
+          final id = '${d['id']}';
+          if (nudges.containsKey(id) || devMembers.contains(d['f'])) {
+            final n = nudges.putIfAbsent(id, () => {'id': id, 'to': d['to'], 'at': e['at'] ?? DateTime.now().millisecondsSinceEpoch});
+            if (n['state'] != 'seen' && n['state'] != 'stopped') n['state'] = d['state'];
+            final nn = ((d['n'] as num?) ?? 1).toInt(), cur = ((n['n'] as num?) ?? 1).toInt();
+            n['n'] = nn > cur ? nn : cur;
+            changed = true;
+          }
+          if (d['state'] == 'stopped') nudgeShown.add(id);
+          onNudgeState?.call(d);
         case 'wipe':
           final n = await wipe(d['m']);
           if (n > 0) changed = true;
@@ -494,6 +522,45 @@ class S extends ChangeNotifier with WidgetsBindingObserver {
       }
     }
     return changed;
+  }
+
+  /* ---------------- النبضة ---------------- */
+  bool canNudge(String? other) => other != null && (isParent(me) || isAdmin(me)) && devTrusted.contains(me);
+
+  void showNudge(Map<String, dynamic> d) {
+    final id = '${d['id']}';
+    if (nudgeShown.contains(id) || !devMembers.contains(d['to'])) return;
+    Api.post('/nudge/state', {'id': id, 'state': 'delivered'}).ignore();
+    onNudge?.call(d);
+  }
+
+  Future<void> nudgeSeen(String id) async {
+    nudgeShown.add(id);
+    try {
+      await Api.post('/nudge/state', {'id': id, 'state': 'seen'});
+    } catch (_) {}
+  }
+
+  /// يرجع عدد أجهزة الطرف الثاني، أو يرمي خطأ
+  Future<int> sendNudge(String to) async {
+    final r = await Api.post('/nudge', {'member': me, 'to': to});
+    nudges['${r['id']}'] = {'id': r['id'], 'to': to, 'state': 'sent', 'n': 1, 'at': DateTime.now().millisecondsSinceEpoch, 'devs': r['devices']};
+    notifyListeners();
+    return ((r['devices'] as num?) ?? 0).toInt();
+  }
+
+  Future<void> stopNudge(String id) async {
+    await Api.post('/nudge/state', {'id': id, 'state': 'stop'});
+    nudges[id]?['state'] = 'stopped';
+    notifyListeners();
+  }
+
+  /// آخر نبضة أرسلتها لهالشخص (خلال ٥ دقايق)
+  Map<String, dynamic>? lastNudge(String to) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final l = nudges.values.where((n) => n['to'] == to && now - ((n['at'] as num?) ?? 0) < 5 * 60000).toList();
+    if (l.isEmpty || l.last['state'] == 'stopped') return null;
+    return l.last;
   }
 
   Future<int> wipe(String? m) async {

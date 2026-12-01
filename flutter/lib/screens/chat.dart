@@ -19,6 +19,7 @@ import '../theme.dart';
 import '../widgets/av.dart';
 import '../widgets/icons.dart';
 import 'draw.dart';
+import 'nudge.dart';
 import 'home.dart' show Tick;
 
 const reacts = ['❤️', '😂', '👍', '😮', '😢', '⭐', '🙏'];
@@ -317,8 +318,26 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 if (sub.isNotEmpty) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: C.muted)),
               ]),
             ),
+            if (!grp && s.canNudge(other))
+              Material(
+                color: C.orange,
+                shape: const StadiumBorder(),
+                child: InkWell(
+                  customBorder: const StadiumBorder(),
+                  onTap: () => _nudge(other!),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      LineIcon('pulse', color: Colors.white, size: 18, stroke: 2.4),
+                      SizedBox(width: 4),
+                      Text('نبضة', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
+                    ]),
+                  ),
+                ),
+              ),
           ]),
         ),
+        if (!grp && other != null) NudgeCard(other),
         // الرسائل
         Expanded(
           child: CustomPaint(
@@ -573,6 +592,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         ]),
       ),
     ));
+  }
+
+  /* ---------------- النبضة ---------------- */
+  Future<void> _nudge(String to) async {
+    HapticFeedback.mediumImpact();
+    try {
+      final n = await s.sendNudge(to);
+      if (n == 0 && mounted) toast(context, '${s.nm(to)} ما عنده جهاز مربوط بعد', ms: 3500);
+    } catch (_) {
+      if (mounted) toast(context, 'ما قدرنا نرسل النبضة، تأكد من النت');
+    }
   }
 
   /* ---------------- الرسم ---------------- */

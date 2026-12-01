@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:ui' show ImageFilter;
 
 import 'package:cryptography_flutter/cryptography_flutter.dart';
@@ -8,12 +9,14 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/config.dart';
 import 'core/crypt.dart';
 import 'core/engine.dart';
+import 'core/push.dart';
 import 'core/remote.dart';
 import 'core/state.dart';
 import 'core/store.dart';
 import 'screens/chat.dart';
 import 'screens/draw.dart';
 import 'screens/home.dart';
+import 'screens/nudge.dart';
 import 'screens/picker.dart';
 import 'screens/tabs.dart';
 import 'screens/welcome.dart';
@@ -197,6 +200,12 @@ class _ShellState extends State<Shell> {
     super.initState();
     s.onFresh = _fresh;
     s.addListener(_r);
+    s.onNudge = (d) {
+      final c = navKey.currentContext;
+      if (c != null) NudgeIn.show(c, d);
+    };
+    Push.onOpen = _openPush;
+    if (!Config.demo) Push.init().then((_) => Push.register()).then((_) => Push.ready());
     if (Config.demo) {
       _demoTour();
     } else {
@@ -247,6 +256,28 @@ class _ShellState extends State<Shell> {
   }
 
   void _r() => mounted ? setState(() {}) : null;
+
+  /// فتح من إشعار
+  Future<void> _openPush(String p) async {
+    if (p.startsWith('chat:')) {
+      final chat = p.substring(5);
+      if (!s.chatsFor(s.me).contains(chat)) {
+        // المحادثة لشخص ثاني على نفس الجهاز
+        final who = s.devMembers.where((x) => s.chatsFor(x).contains(chat)).toList();
+        if (who.isEmpty) return;
+        await s.setMe(who.first);
+      }
+      navKey.currentState?.popUntil((r) => r.isFirst);
+      navKey.currentState?.push(MaterialPageRoute(builder: (_) => ChatScreen(chat: chat)));
+    } else if (p.startsWith('nudge:')) {
+      try {
+        final d = Map<String, dynamic>.from(jsonDecode(p.substring(6)) as Map);
+        if (s.nudgeShown.contains('${d['id']}')) return;
+        final c = navKey.currentContext;
+        if (c != null) NudgeIn.show(c, d);
+      } catch (_) {}
+    }
+  }
 
   void _switch() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const Picker(all: false)));
 

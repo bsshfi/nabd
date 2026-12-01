@@ -41,3 +41,26 @@ if 'nabd-test.keystore' not in t:
 t = re.sub(r'minSdk\s*=\s*flutter\.minSdkVersion', 'minSdk = 23', t)
 open(g, 'w', encoding='utf-8').write(t)
 print('✓ android patched')
+
+# 🔔 الإشعارات: Firebase (google-services) + أيقونة شريط الحالة + desugaring لمكتبة الإشعارات
+T = os.path.dirname(__file__)
+shutil.copy(os.path.join(T, 'google-services.json'), os.path.join(A, 'app', 'google-services.json'))
+for d in ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']:
+    o = os.path.join(A, 'app', 'src', 'main', 'res', 'drawable-' + d)
+    os.makedirs(o, exist_ok=True)
+    shutil.copy(os.path.join(T, 'res', 'drawable-' + d + '.png'), os.path.join(o, 'ic_stat_nabd.png'))
+sg = os.path.join(A, 'settings.gradle.kts')
+u = open(sg, encoding='utf-8').read()
+if 'google-services' not in u:
+    u = re.sub(r'(id\("com\.android\.application"\)[^\n]*\n)', r'\1    id("com.google.gms.google-services") version "4.4.2" apply false\n', u, count=1)
+    open(sg, 'w', encoding='utf-8').write(u)
+t = open(g, encoding='utf-8').read()
+if 'google-services' not in t:
+    t = re.sub(r'(plugins \{\n)', r'\1    id("com.google.gms.google-services")\n', t, count=1)
+if 'isCoreLibraryDesugaringEnabled' not in t:
+    t = t.replace('compileOptions {', 'compileOptions {\n        isCoreLibraryDesugaringEnabled = true', 1)
+    t = t.rstrip() + '\n\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+open(g, 'w', encoding='utf-8').write(t)
+if 'google-services' not in u or 'google-services' not in t or 'isCoreLibraryDesugaringEnabled' not in t:
+    raise SystemExit('✗ gradle patch failed')
+print('✓ firebase patched')

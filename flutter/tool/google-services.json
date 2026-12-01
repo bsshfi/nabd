@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "241639590760",
+    "project_id": "nabdwamdarc",
+    "storage_bucket": "nabdwamdarc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:241639590760:android:f5ca4698838c2e752fe4dd",
+        "android_client_info": {
+          "package_name": "com.wamdarc.nabd"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCBpal6rd1dqOt4aLrngELw4p9IRyQnJd4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
