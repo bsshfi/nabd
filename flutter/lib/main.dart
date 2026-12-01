@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' show ImageFilter;
 
@@ -30,7 +31,13 @@ Future<void> main() async {
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.dark, systemNavigationBarColor: Colors.transparent));
   // نخفي أزرار التنقل تحت (ترجع بسحبة من تحت) ونخلي شريط الساعة فوق
-  SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: [SystemUiOverlay.top]);
+  hideNavBar();
+  // إذا سحب من تحت وطلعت أزرار النظام، نخفيها بعد ٣ ثواني (مثل الألعاب)
+  SystemChrome.setSystemUIChangeCallback((_) async {
+    if (DateTime.now().millisecondsSinceEpoch - _navHidAt < 1500) return;
+    _navT?.cancel();
+    _navT = Timer(const Duration(seconds: 3), hideNavBar);
+  });
   await Store.init();
   if (Config.demo) await _seedDemo();
   await S.I.load();
@@ -209,7 +216,10 @@ class _ShellState extends State<Shell> {
     if (Config.demo) {
       _demoTour();
     } else {
-      _life = AppLifecycleListener(onResume: () => Remote.check(context));
+      _life = AppLifecycleListener(onResume: () {
+        hideNavBar();
+        Remote.check(context);
+      });
       WidgetsBinding.instance.addPostFrameCallback((_) => Remote.check(context));
     }
   }
@@ -399,4 +409,12 @@ class _TabBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/* أزرار النظام تحت (رجوع/الرئيسية) مخفية، وشريط الساعة فوق ظاهر */
+Timer? _navT;
+int _navHidAt = 0;
+void hideNavBar() {
+  _navHidAt = DateTime.now().millisecondsSinceEpoch;
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: [SystemUiOverlay.top]);
 }
