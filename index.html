@@ -1025,6 +1025,14 @@ html{background:var(--wtc)!important}
 .fwlist button.on .fwck::after{content:"";width:10px;height:6px;border:solid #fff;border-width:0 0 2.5px 2.5px;transform:translateY(-1px) rotate(-45deg)}
 #fwGo{display:flex;align-items:center;justify-content:center;gap:6px}
 #fwGo:disabled{opacity:.5}
+
+/* 4.2.6 — بطاقة القروب: رقم الرسائل الجديدة والوقت يطلعون (كانوا مخفيين من تصميم 4.0) */
+.hero4c{position:relative}
+.hero4c .meta2{display:flex!important;position:absolute;top:12px;inset-inline-end:14px;flex-direction:row;align-items:center;gap:6px;padding:0;z-index:2}
+.hero4c .meta2 .when2{font-size:12px}
+.hero4c .meta2 .badge2{min-width:26px;height:26px;font-size:14px}
+.hero4c.hot2{box-shadow:0 0 0 2px var(--accent),0 10px 24px var(--gsh)!important}
+.hero4c.hot2 .herob>.go4{visibility:hidden}
 </style>
 </head>
 <body>
@@ -1037,16 +1045,16 @@ html{background:var(--wtc)!important}
 </div>
 <div id="app" aria-live="polite"></div>
 <noscript>نبض يحتاج JavaScript.</noscript>
-<script src="config.js?v=4.2.5"></script>
-<script src="drive.js?v=4.2.5"></script>
-<script src="core.js?v=4.2.5"></script>
-<script src="chars.js?v=4.2.5"></script>
-<script src="avatars.js?v=4.2.5"></script>
-<script src="app.js?v=4.2.5"></script>
-<script src="draw.js?v=4.2.5"></script>
-<script src="admin.js?v=4.2.5"></script>
-<script src="wamd-stats.js?v=4.2.5" data-app="nabd" data-api="https://nabd-api.bsshfi.workers.dev/wamd/hit" defer></script>
-<script src="wamd-cfg.js?v=4.2.5" data-app="nabd" defer></script>
+<script src="config.js?v=4.2.6"></script>
+<script src="drive.js?v=4.2.6"></script>
+<script src="core.js?v=4.2.6"></script>
+<script src="chars.js?v=4.2.6"></script>
+<script src="avatars.js?v=4.2.6"></script>
+<script src="app.js?v=4.2.6"></script>
+<script src="draw.js?v=4.2.6"></script>
+<script src="admin.js?v=4.2.6"></script>
+<script src="wamd-stats.js?v=4.2.6" data-app="nabd" data-api="https://nabd-api.bsshfi.workers.dev/wamd/hit" defer></script>
+<script src="wamd-cfg.js?v=4.2.6" data-app="nabd" defer></script>
 <!-- WAMD-TC --><script>/* WAMD ARC: لون شريط الساعة (theme-color) = لون أعلى التطبيق، ويتبع الفاتح والداكن */
 (function(){var busy=0;function c(){return (getComputedStyle(document.body||document.documentElement).getPropertyValue('--wtc')||'').trim()}
 function f(){var v=c();if(!v||busy)return;busy=1;document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){if(m.getAttribute('content')!==v)m.setAttribute('content',v)});busy=0}
