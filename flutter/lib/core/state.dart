@@ -255,7 +255,7 @@ class S extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> loadFamily() async {
     final f = await Api.get('/family');
     roles = List<Map<String, dynamic>>.from(((f['roles'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e as Map)));
-    fam = {'created': f['created'], 'owner': f['owner'], 'auto_del': f['auto_del'], 'update_req': f['update_req'], 'links': f['links'] ?? []};
+    fam = {'created': f['created'], 'owner': f['owner'], 'auto_del': f['auto_del'], 'update_req': f['update_req'], 'links': f['links'] ?? [], 'quiet': f['quiet']};
     final d = Map<String, dynamic>.from((f['dev'] as Map?) ?? {});
     devMembers = List<String>.from(d['members'] ?? []);
     devTrusted = List<String>.from(d['trusted'] ?? []);

@@ -21,6 +21,7 @@ import 'screens/draw.dart';
 import 'screens/home.dart';
 import 'screens/nudge.dart';
 import 'screens/picker.dart';
+import 'screens/settings.dart';
 import 'screens/tabs.dart';
 import 'screens/welcome.dart';
 import 'theme.dart';
@@ -275,6 +276,17 @@ class _ShellState extends State<Shell> {
     navKey.currentState?.push(MaterialPageRoute(builder: (_) => const BackupScreen()));
     await step('backup');
     navKey.currentState?.pop();
+    if (mounted) setState(() => tab = 4);
+    await Future.delayed(const Duration(seconds: 1));
+    final pc = navKey.currentContext;
+    if (pc != null) {
+      portraitSheet(pc);
+      await step('portrait');
+      navKey.currentState?.pop();
+      groupSheet(pc);
+      await step('group');
+      navKey.currentState?.pop();
+    }
     if (mounted) setState(() => tab = 0);
     // ignore: avoid_print
     print('NABDSHOT done');
