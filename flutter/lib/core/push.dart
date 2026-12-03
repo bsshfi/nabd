@@ -159,7 +159,7 @@ class Push {
           title = kind == 'task' ? '✅ مهامي' : kind == 'rw' ? '🎁 المكافآت' : '🛒 نبي من البقالة';
           body = x;
           tag = 'ev-$kind';
-          payload = 'chat:$chat';
+          payload = 'ev:$kind';
           ch = _chMsg;
           break;
         }

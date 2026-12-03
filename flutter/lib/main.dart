@@ -10,6 +10,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/config.dart';
 import 'core/crypt.dart';
 import 'core/engine.dart';
+import 'core/ev.dart';
 import 'core/push.dart';
 import 'core/remote.dart';
 import 'core/backup.dart';
@@ -18,6 +19,7 @@ import 'core/store.dart';
 import 'screens/backup.dart';
 import 'screens/chat.dart';
 import 'screens/draw.dart';
+import 'screens/family_tools.dart';
 import 'screens/home.dart';
 import 'screens/nudge.dart';
 import 'screens/picker.dart';
@@ -209,6 +211,7 @@ class _ShellState extends State<Shell> {
   void initState() {
     super.initState();
     s.onFresh = _fresh;
+    s.onEv = _evAlert;
     s.addListener(_r);
     s.onNudge = (d) {
       final c = navKey.currentContext;
@@ -288,6 +291,12 @@ class _ShellState extends State<Shell> {
       navKey.currentState?.pop();
     }
     if (mounted) setState(() => tab = 0);
+    for (final x in [('buy', const BuyScreen()), ('tasks', const TasksScreen()), ('rewards', const RewardsScreen())]) {
+      navKey.currentState?.push(MaterialPageRoute(builder: (_) => x.$2));
+      await step(x.$1);
+      navKey.currentState?.pop();
+    }
+    if (mounted) setState(() => tab = 0);
     // ignore: avoid_print
     print('NABDSHOT done');
   }
@@ -303,6 +312,11 @@ class _ShellState extends State<Shell> {
 
   /// فتح من إشعار
   Future<void> _openPush(String p) async {
+    if (p.startsWith('ev:')) {
+      navKey.currentState?.popUntil((r) => r.isFirst);
+      _openEv(p.substring(3));
+      return;
+    }
     if (p.startsWith('chat:')) {
       final chat = p.substring(5);
       if (!s.chatsFor(s.me).contains(chat)) {
@@ -324,6 +338,62 @@ class _ShellState extends State<Shell> {
   }
 
   void _switch() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const Picker(all: false)));
+
+  void _openEv(String kind) => navKey.currentState?.push(MaterialPageRoute(builder: (_) => kind == 'task' ? const TasksScreen() : kind == 'rw' ? const RewardsScreen() : const BuyScreen()));
+
+  /// تحديث مهام/بقالة/مكافآت وصل والتطبيق مفتوح (evAlert): شريط يفتح الصفحة
+  void _evAlert(List<Map<String, dynamic>> list) {
+    (String, String)? hit;
+    for (final m in list) {
+      try {
+        final e = jsonDecode(m['text'] as String) as Map;
+        final n = evNote(e, m['s']);
+        if (n != null && n.$2.any(s.devMembers.contains)) hit = (n.$1, '${e['t']}');
+      } catch (_) {}
+    }
+    if (hit == null || WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+    final h = hit;
+    HapticFeedback.mediumImpact();
+    SystemSound.play(SystemSoundType.alert);
+    final c = navKey.currentContext;
+    if (c == null) return;
+    final ov = Overlay.of(c);
+    late OverlayEntry e;
+    e = OverlayEntry(
+      builder: (_) => Positioned(
+        top: MediaQuery.of(c).padding.top + 8,
+        left: 12,
+        right: 12,
+        child: Material(
+          color: Colors.transparent,
+          child: GestureDetector(
+            onTap: () {
+              e.remove();
+              _openEv(h.$2);
+            },
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: C.line), boxShadow: const [BoxShadow(color: Color(0x335A3CB4), blurRadius: 24, offset: Offset(0, 8))]),
+              child: Row(children: [
+                Text(h.$2 == 'task' ? '✅' : h.$2 == 'rw' ? '🎁' : '🛒', style: const TextStyle(fontSize: 30)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(h.$2 == 'task' ? 'مهامي' : h.$2 == 'rw' ? 'المكافآت' : 'نبي من البقالة', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Text(h.$1, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, color: C.muted)),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+    ov.insert(e);
+    Future.delayed(const Duration(seconds: 6), () {
+      if (e.mounted) e.remove();
+    });
+  }
 
   /// رسالة جديدة والتطبيق مفتوح: صوت واهتزاز وشريط واضح (inAppAlert)
   void _fresh(List<Map<String, dynamic>> list) {

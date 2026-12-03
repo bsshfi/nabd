@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../core/backup.dart';
+import '../core/ev.dart';
 import '../core/state.dart';
 import '../core/store.dart';
 import '../theme.dart';
@@ -9,6 +10,7 @@ import '../widgets/av.dart';
 import '../widgets/icons.dart';
 import '../widgets/portrait.dart';
 import 'chat.dart';
+import 'family_tools.dart';
 
 /// الرئيسية (home + renderChats في app.js)
 class Home extends StatefulWidget {
@@ -30,7 +32,8 @@ class _Item {
 class _HomeState extends State<Home> {
   S get s => S.I;
   List<_Item> items = [];
-  int stars = 0;
+  int stars = 0, bal = 0;
+  Ev? ev;
   int _tick = -1;
 
   @override
@@ -60,10 +63,13 @@ class _HomeState extends State<Home> {
       out.add(_Item(c, ms.isEmpty ? null : ms.last, unread, S.streakOf(ms)));
     }
     final st = await s.starsThisMonth(me ?? '');
+    final b = await starBal(me);
     if (!mounted) return;
     setState(() {
       items = out;
-      stars = st;
+      stars = st + (b.e.stars[me] ?? 0);
+      ev = b.e;
+      bal = b.bal;
     });
   }
 
@@ -89,7 +95,7 @@ class _HomeState extends State<Home> {
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
               child: Row(children: [
                 Expanded(
-                  child: _chip(Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  child: _chip(onTap: _rewards, Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                     const I3('star', size: 18),
                     const SizedBox(width: 6),
                     Text('$stars', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: C.brand)),
@@ -98,13 +104,7 @@ class _HomeState extends State<Home> {
                   ])),
                 ),
                 const SizedBox(width: 9),
-                Expanded(
-                  child: _chip(const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Text('🎁', style: TextStyle(fontSize: 19)),
-                    SizedBox(width: 6),
-                    Text('المكافآت', style: TextStyle(fontSize: 12.5)),
-                  ])),
-                ),
+                Expanded(child: _rwChip()),
               ]),
             ),
             ..._bday(),
@@ -114,9 +114,9 @@ class _HomeState extends State<Home> {
               child: Row(children: [
                 Expanded(child: _tile('palette', 'ارسم للعائلة', 'فُرش وتلوين', const Color(0xFFFFF1E6), () => _open('g', 'draw'))),
                 const SizedBox(width: 8),
-                Expanded(child: _tile('cart', 'نبي من البقالة', kid ? 'اطلب اللي تبي' : 'طلبات العيال', const Color(0xFFE8F1FF), () => toast(context, 'نبي من البقالة 🛒 يجي في التحديث الجاي'))),
+                Expanded(child: _tile('cart', 'نبي من البقالة', _buyN.$2, const Color(0xFFE8F1FF), () => _push(const BuyScreen()), n: _buyN.$1)),
                 const SizedBox(width: 8),
-                Expanded(child: _tile('check', 'مهامي', kid ? 'مهام اليوم' : 'أعطهم مهام', const Color(0xFFE5F7EC), () => toast(context, 'المهام ✅ تجي في التحديث الجاي'))),
+                Expanded(child: _tile('check', 'مهامي', _taskN.$2, const Color(0xFFE5F7EC), () => _push(const TasksScreen()), n: _taskN.$1)),
               ]),
             ),
             if (g != null) Padding(padding: const EdgeInsets.fromLTRB(16, 22, 16, 0), child: _famCard(g)),
@@ -254,12 +254,59 @@ class _HomeState extends State<Home> {
     );
   }
 
-  Widget _chip(Widget child) => Container(
-        height: 38,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: C.line), boxShadow: const [BoxShadow(color: C.shadow, blurRadius: 12, offset: Offset(0, 4))]),
-        child: child,
+  Widget _chip(Widget child, {VoidCallback? onTap, bool hot = false}) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(color: hot ? const Color(0xFFFFF6D6) : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: hot ? const Color(0xFFF5D76E) : C.line, width: hot ? 1.5 : 1), boxShadow: const [BoxShadow(color: C.shadow, blurRadius: 12, offset: Offset(0, 4))]),
+          child: child,
+        ),
       );
+
+  void _push(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
+  void _rewards() => _push(const RewardsScreen());
+
+  /// عدّاد البقالة: للأب/الأم الطلبات اللي تنتظر، وللطفل اللي بالقائمة
+  (int, String) get _buyN {
+    final p = s.isParent(s.me), b = ev?.buy ?? [];
+    final req = b.where((x) => x['st'] == 'req').length, ok = b.where((x) => x['st'] == 'ok').length;
+    if (!p) return (ok, 'اطلب اللي تبي');
+    return (req, req > 0 ? '${arNum(req)} تنتظرك' : b.isNotEmpty ? '${arNum(ok)} بالقائمة' : 'طلبات العيال');
+  }
+
+  (int, String) get _taskN {
+    final p = s.isParent(s.me), me = s.me, ts = ev?.tasks ?? [];
+    if (p) {
+      final n = ts.fold<int>(0, (a, k) => a + (k['done'] as Map).keys.where((w) => (k['ok'] as Map)[w] == null).length);
+      return (n, n > 0 ? '${arNum(n)} تنتظرك' : ts.isNotEmpty ? '${arNum(ts.length)} اليوم' : 'أعطهم مهام');
+    }
+    final n = ts.where((k) => (k['to'] as List).contains(me) && (k['done'] as Map)[me] == null).length;
+    return (n, n > 0 ? 'باقي ${arNum(n)}' : ts.any((k) => (k['to'] as List).contains(me)) ? 'خلّصتها 👏' : 'ما فيه مهام');
+  }
+
+  /// شريحة المكافآت: للطفل كم باقي للمكافأة الجاية، وللأب/الأم الطلبات اللي تنتظر
+  Widget _rwChip() {
+    Widget row(String e, List<InlineSpan> t, {bool hot = false}) => _chip(
+          onTap: _rewards,
+          hot: hot,
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text(e, style: const TextStyle(fontSize: 19)),
+            const SizedBox(width: 6),
+            Flexible(child: Text.rich(TextSpan(children: t), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: C.ink))),
+          ]),
+        );
+    const b = TextStyle(fontWeight: FontWeight.w800, color: C.brand, fontSize: 14.5);
+    if (s.isParent(s.me)) {
+      final n = (ev?.rw ?? []).where((r) => r['st'] == 'req').length;
+      return n > 0 ? row('🎁', [TextSpan(text: '$n ', style: b), TextSpan(text: n == 1 ? 'طلب مكافأة' : 'طلبات مكافآت')], hot: true) : row('🎁', [const TextSpan(text: 'المكافآت')]);
+    }
+    final rl = rewardsList();
+    if (rl.isEmpty) return row('🎁', [const TextSpan(text: 'المكافآت')]);
+    final can = rl.where((w) => (w['c'] as num) <= bal).toList(), nx = rl.where((w) => (w['c'] as num) > bal).toList();
+    if (can.isNotEmpty) return row('${can.last['e']}', [TextSpan(text: 'تقدر تاخذ ${can.last['n']}!')], hot: true);
+    return row('${nx.first['e']}', [const TextSpan(text: 'باقي '), TextSpan(text: '${(nx.first['c'] as num) - bal}', style: b), TextSpan(text: ' ⭐ لـ${nx.first['n']}')]);
+  }
 
   List<Widget> _bday() {
     final ids = s.live();
@@ -316,7 +363,23 @@ class _HomeState extends State<Home> {
     ];
   }
 
-  Widget _tile(String ic, String t, String sub, Color tb, VoidCallback onTap) => Gl(
+  Widget _tile(String ic, String t, String sub, Color tb, VoidCallback onTap, {int n = 0}) => Stack(clipBehavior: Clip.none, children: [
+        _tile0(ic, t, sub, tb, onTap),
+        if (n > 0)
+          Positioned(
+            top: -4,
+            left: -2,
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 24),
+              height: 24,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              decoration: BoxDecoration(color: C.red, borderRadius: BorderRadius.circular(99), border: Border.all(color: Colors.white, width: 2)),
+              child: Center(child: Text('$n', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800, height: 1.1))),
+            ),
+          ),
+      ]);
+
+  Widget _tile0(String ic, String t, String sub, Color tb, VoidCallback onTap) => Gl(
         radius: 20,
         blur: 20,
         dy: 8,

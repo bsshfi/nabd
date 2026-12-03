@@ -37,6 +37,7 @@ class S extends ChangeNotifier with WidgetsBindingObserver {
   /// يُنادى لما توصل رسائل جديدة (للتنبيه داخل التطبيق)
   void Function(List<Map<String, dynamic>> fresh)? onFresh;
   void Function()? onLost;
+  void Function(List<Map<String, dynamic>> evs)? onEv; // مهام/بقالة/مكافآت وصلت
 
   /* النبضة */
   String notif = 'default';
@@ -401,6 +402,8 @@ class S extends ChangeNotifier with WidgetsBindingObserver {
       if (changed) _bump();
       final vis = fresh.where((m) => m['k'] != 'react' && m['k'] != 'ev').toList();
       if (vis.isNotEmpty) onFresh?.call(vis);
+      final evs = fresh.where((m) => m['k'] == 'ev' && m['s'] != me).toList();
+      if (evs.isNotEmpty) onEv?.call(evs);
     } on ApiErr catch (e) {
       if (e.status == 401) {
         onLost?.call();
