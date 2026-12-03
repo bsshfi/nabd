@@ -363,7 +363,7 @@ class _HomeState extends State<Home> {
     ];
   }
 
-  Widget _tile(String ic, String t, String sub, Color tb, VoidCallback onTap, {int n = 0}) => Stack(clipBehavior: Clip.none, children: [
+  Widget _tile(String ic, String t, String sub, Color tb, VoidCallback onTap, {int n = 0}) => Stack(clipBehavior: Clip.none, fit: StackFit.passthrough, children: [
         _tile0(ic, t, sub, tb, onTap),
         if (n > 0)
           Positioned(
