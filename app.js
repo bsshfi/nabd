@@ -1352,7 +1352,7 @@ var A = (function () {
       body = body.slice(0, -6) + '<span class="reacts" title="' + esc(re.map(function (k) { return nm(k) + ' ' + m.re[k]; }).join('، ')) + '">' + Object.keys(cnt).map(function (e) { return e + (cnt[e] > 1 ? '<i>' + num(cnt[e]) + '</i>' : ''); }).join('') + '</span></div>' + tail;
     }
     return '<div class="m' + (mine ? ' me' : '') + (sched ? ' sched' : '') + '" data-id="' + m.id + '"' + (mine ? '' : ' style="--sc:' + colorOf(m.s) + '"') + '>' + (!mine && group ? av(m.s, 32) : '') +
-      '<div class="col" style="gap:0;align-items:' + (mine ? 'flex-end' : 'flex-start') + ';min-width:0">' + (!mine && group ? '<span class="who2" style="color:' + colorOf(m.s) + '">' + esc(nm(m.s)) + '</span>' : '') + (m.cap ? '<span class="cap">' + esc(m.cap) + '</span>' : '') + body + meta + '</div></div>';
+      '<div class="col" style="gap:0;align-items:' + (mine ? 'flex-end' : 'flex-start') + ';min-width:0">' + (!mine && group ? '<span class="who2" style="color:' + colorOf(m.s) + '">' + esc(nm(m.s)) + '</span>' : '') + (m.fw ? '<span class="fwd">↪️ ' + (m.fw === S.me ? 'محوّلة' : 'من ' + esc(nm(m.fw))) + '</span>' : '') + (m.cap ? '<span class="cap">' + esc(m.cap) + '</span>' : '') + body + meta + '</div></div>';
   }
   /* رسالة كلها إيموجي (بدون كتابة) ← عددها، وإلا 0 */
   var EMO_RE = null;
@@ -1411,7 +1411,8 @@ var A = (function () {
     var old = document.querySelector('.reactbar'); if (old) old.remove();
     var mine = (m.re || {})[S.me];
     var bar = document.createElement('div'); bar.className = 'reactbar';
-    bar.innerHTML = REACTS.map(function (e) { return '<button data-r="' + e + '"' + (mine === e ? ' class="on"' : '') + '>' + e + '</button>'; }).join('');
+    bar.innerHTML = REACTS.map(function (e) { return '<button data-r="' + e + '"' + (mine === e ? ' class="on"' : '') + '>' + e + '</button>'; }).join('') +
+      (canForward(m) ? '<i class="rbsep"></i><button class="rbfw" data-fw="1" aria-label="إعادة إرسال">' + FWIC + '</button>' : '');
     document.body.appendChild(bar);
     var r = anchor.getBoundingClientRect(), bw = bar.offsetWidth;
     bar.style.top = Math.max(8, r.top - 62) + 'px';
@@ -1420,6 +1421,56 @@ var A = (function () {
     var outside = function (e) { if (!bar.contains(e.target)) close(); };
     setTimeout(function () { document.addEventListener('pointerdown', outside, true); }, 50);
     bar.querySelectorAll('[data-r]').forEach(function (b) { b.onclick = function () { close(); sendReact(m, b.dataset.r === mine ? '' : b.dataset.r); }; });
+    var fb = bar.querySelector('[data-fw]'); if (fb) fb.onclick = function () { close(); forwardSheet(m); };
+  }
+
+  /* ----- ↪️ إعادة إرسال (Forward): رسالة أو صوت أو صورة أو رسمة لمحادثة ثانية (أو أكثر) ----- */
+  var FWIC = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6 4 12l6 6"/><path d="M4 12h11a5 5 0 0 1 5 5v1"/></svg>';
+  function canForward(m) {
+    if (!m || m.sched) return false;
+    if (m.k === 'text') return !m.lv && !!m.text;
+    return (m.k === 'voice' || m.k === 'photo' || m.k === 'draw' || m.k === 'sticker') && !!NB.media(m);
+  }
+  function fwPreview(m) {
+    if (m.k === 'text') return '<div class="fwpv"><span class="fwt">' + esc(m.text.length > 140 ? m.text.slice(0, 140) + '…' : m.text) + '</span></div>';
+    if (m.k === 'voice') return '<div class="fwpv"><span style="font-size:26px">🎤</span><span class="fwt">رسالة صوتية · ' + fmtDur(m.dur || 0) + '</span></div>';
+    var u = mediaUrl(m);
+    return '<div class="fwpv">' + (u ? '<img src="' + u + '" alt=""' + (m.fr > 1 ? ' style="object-position:0 50%"' : '') + '>' : '') + '<span class="fwt">' + (m.k === 'draw' ? (m.fr > 1 ? '🎞️ رسمة متحركة' : '🎨 رسمة') : m.k === 'sticker' ? '🧸 ملصق' : '📷 صورة') + '</span></div>';
+  }
+  function forwardSheet(m) {
+    if (!canForward(m)) return toast('ما يمديك تعيد إرسال هذي');
+    var list = chatsFor(S.me).filter(function (c) { return c !== m.chat; }), pick = [];
+    if (!list.length) return toast('ما فيه محادثة ثانية');
+    var sh = sheet('<div class="row"><h2 class="grow fd" style="font-size:22px">↪️ إعادة إرسال</h2><button class="icb flat" id="x" aria-label="إغلاق">' + ic('close') + '</button></div>' +
+      '<span class="small muted">' + (m.s === S.me ? 'رسالتك' : 'من ' + esc(nm(m.fw || m.s))) + '</span>' + fwPreview(m) +
+      '<span class="label">لمين؟</span><div class="fwlist">' + list.map(function (c) {
+        return '<button data-fc="' + esc(c) + '"><span class="fwav">' + (c === 'g' ? grpIcon(40, 13) : av(otherOf(c), 40)) + '</span><b class="grow">' + esc(chatTitle(c)) + '</b><span class="fwck" aria-hidden="true"></span></button>';
+      }).join('') + '</div>' +
+      '<button class="btn block" id="fwGo" disabled>' + FWIC.replace('width="26" height="26"', 'width="20" height="20"') + ' أرسل</button>');
+    $('#x', sh).onclick = function () { sh.remove(); };
+    var go = $('#fwGo', sh);
+    sh.querySelectorAll('[data-fc]').forEach(function (b) {
+      b.onclick = function () {
+        var c = b.dataset.fc, i = pick.indexOf(c);
+        if (i < 0) pick.push(c); else pick.splice(i, 1);
+        b.classList.toggle('on', i < 0);
+        go.disabled = !pick.length;
+        go.lastChild.textContent = pick.length > 1 ? ' أرسل لـ ' + num(pick.length) : ' أرسل';
+      };
+    });
+    go.onclick = function () {
+      if (!pick.length) return;
+      go.disabled = true;
+      var o = { fw: m.fw || m.s }, blob = null, back = S.chat;
+      if (m.k === 'text') o.text = m.text;
+      else { blob = NB.media(m); ['dur', 'wf', 'w', 'h', 'fr'].forEach(function (k) { if (m[k] != null) o[k] = m[k]; }); }
+      pick.forEach(function (c) { S.chat = c; sendMsg(m.k, Object.assign({}, o), blob); });
+      S.chat = back;
+      sh.remove();
+      if (navigator.vibrate) navigator.vibrate(15);
+      toast('↪️ انرسلت لـ ' + pick.map(chatTitle).join('، '), 3000);
+      if (S.view === 'home') refreshView();
+    };
   }
   function sendReact(m, e) {
     m.re = m.re || {}; var prev = m.re[S.me];
@@ -1616,12 +1667,13 @@ var A = (function () {
     var v = document.createElement('div'); v.className = 'viewer';
     var canDraw = m.k === 'draw' && chatsFor(S.me).indexOf(m.chat) >= 0;
     v.innerHTML = (m.fr > 1 ? animHTML(m, src, 'width:min(92vw,520px)', true) : '<img src="' + src + '" alt="">') + '<div class="vbar" style="flex-direction:column;align-items:stretch"><span class="small" style="color:#fff">' + esc(nm(m.s)) + ' · ' + fmtDay(m.t) + ' ' + fmtTime(m.t) + '</span><div class="vbtns">' +
-      (canDraw && !(m.fr > 1) ? '<button class="btn sm" id="vd">🖍️ كمّل الرسمة</button>' : '') + '<button class="btn sm" id="vs">حفظ</button></div></div>';
+      (canDraw && !(m.fr > 1) ? '<button class="btn sm" id="vd">🖍️ كمّل الرسمة</button>' : '') + (canForward(m) ? '<button class="btn sm" id="vf">↪️ إعادة إرسال</button>' : '') + '<button class="btn sm" id="vs">حفظ</button></div></div>';
     v.onclick = function (e) { if (!e.target.closest('button')) v.remove(); };
     if ($('#vd', v)) $('#vd', v).onclick = function () {
       v.remove(); completeDraw(m, src);
     };
     document.body.appendChild(v);
+    if ($('#vf', v)) $('#vf', v).onclick = function () { v.remove(); forwardSheet(m); };
     $('#vs', v).onclick = function () {
       var ext = (m.mime || 'image/jpeg').split('/')[1].replace('jpeg', 'jpg'), file = new File([NB.media(m)], 'nabd-' + m.id + '.' + ext, { type: m.mime || 'image/jpeg' });
       if (navigator.canShare && navigator.canShare({ files: [file] }) && plat() !== 'desktop') navigator.share({ files: [file] }).catch(function () {});
@@ -1635,7 +1687,7 @@ var A = (function () {
     new DataView(out.buffer).setUint32(0, h.length); out.set(h, 4); if (bytes) out.set(bytes, 4 + h.length);
     return out;
   }
-  var XTRA = ['ch', 'rp', 'cap', 'bed', 'cm', 'fr', 'lv'];
+  var XTRA = ['ch', 'rp', 'cap', 'bed', 'cm', 'fr', 'lv', 'fw'];
   function sendMsg(kind, o, blob) {
     var m = { id: rid(12), chat: S.chat, s: S.me, k: kind, t: o.at || Date.now(), st: {}, r: [S.me], out: 1 };
     if (o.at) m.sched = o.at;

@@ -1008,6 +1008,23 @@ html{background:var(--wtc)!important}
 /* الدائرة الفاتحة ورا صورتك كانت تنقص من فوق تحت شريط الساعة، فشلناها؛ الصورة لها حلقة وظل */
 .screen.hm::after{display:none!important}
 /* ===== /WAMD ARC · توحيد ===== */
+
+/* ↪️ إعادة إرسال */
+.reactbar .rbsep{width:1px;align-self:stretch;margin:6px 4px;background:var(--line)}
+.reactbar .rbfw{color:var(--primary);background:var(--primary-soft)}
+.fwd{font-size:12px;color:var(--muted);font-style:italic;margin:0 6px 2px;display:inline-flex;align-items:center;gap:3px}
+.fwpv{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--card);border:1px solid var(--gline)}
+.fwpv img{width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none;background:#fff}
+.fwt{font-size:15px;color:var(--ink);line-height:1.45;white-space:pre-wrap;word-break:break-word;min-width:0}
+.fwlist{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto}
+.fwlist button{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:16px;background:var(--card);border:1.5px solid var(--gline);text-align:start;font-size:16px;color:var(--ink)}
+.fwlist button.on{border-color:var(--primary);background:var(--primary-soft)}
+.fwav{flex:none;display:flex}
+.fwck{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center}
+.fwlist button.on .fwck{background:var(--primary);border-color:var(--primary)}
+.fwlist button.on .fwck::after{content:"";width:10px;height:6px;border:solid #fff;border-width:0 0 2.5px 2.5px;transform:translateY(-1px) rotate(-45deg)}
+#fwGo{display:flex;align-items:center;justify-content:center;gap:6px}
+#fwGo:disabled{opacity:.5}
 </style>
 </head>
 <body>
@@ -1020,16 +1037,16 @@ html{background:var(--wtc)!important}
 </div>
 <div id="app" aria-live="polite"></div>
 <noscript>نبض يحتاج JavaScript.</noscript>
-<script src="config.js?v=4.2.4"></script>
-<script src="drive.js?v=4.2.4"></script>
-<script src="core.js?v=4.2.4"></script>
-<script src="chars.js?v=4.2.4"></script>
-<script src="avatars.js?v=4.2.4"></script>
-<script src="app.js?v=4.2.4"></script>
-<script src="draw.js?v=4.2.4"></script>
-<script src="admin.js?v=4.2.4"></script>
-<script src="wamd-stats.js?v=4.2.4" data-app="nabd" data-api="https://nabd-api.bsshfi.workers.dev/wamd/hit" defer></script>
-<script src="wamd-cfg.js?v=4.2.4" data-app="nabd" defer></script>
+<script src="config.js?v=4.2.5"></script>
+<script src="drive.js?v=4.2.5"></script>
+<script src="core.js?v=4.2.5"></script>
+<script src="chars.js?v=4.2.5"></script>
+<script src="avatars.js?v=4.2.5"></script>
+<script src="app.js?v=4.2.5"></script>
+<script src="draw.js?v=4.2.5"></script>
+<script src="admin.js?v=4.2.5"></script>
+<script src="wamd-stats.js?v=4.2.5" data-app="nabd" data-api="https://nabd-api.bsshfi.workers.dev/wamd/hit" defer></script>
+<script src="wamd-cfg.js?v=4.2.5" data-app="nabd" defer></script>
 <!-- WAMD-TC --><script>/* WAMD ARC: لون شريط الساعة (theme-color) = لون أعلى التطبيق، ويتبع الفاتح والداكن */
 (function(){var busy=0;function c(){return (getComputedStyle(document.body||document.documentElement).getPropertyValue('--wtc')||'').trim()}
 function f(){var v=c();if(!v||busy)return;busy=1;document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){if(m.getAttribute('content')!==v)m.setAttribute('content',v)});busy=0}

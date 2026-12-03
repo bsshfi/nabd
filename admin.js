@@ -510,7 +510,7 @@
 
   function blobB64(b) { return new Promise(function (res) { var fr = new FileReader(); fr.onload = function () { res(String(fr.result).split(',')[1] || ''); }; fr.readAsDataURL(b); }); }
   /* نجهّز ملف النسخة (نفس الصيغة للملف وللـ Drive). withCode: نضيف كود العائلة (نسخة Drive لولي الأمر) */
-  var BXTRA = ['ch', 'rp', 'cap', 'bed', 'cm', 'fr', 'lv'];
+  var BXTRA = ['ch', 'rp', 'cap', 'bed', 'cm', 'fr', 'lv', 'fw'];
   function buildBackup(kinds, withCode) {
     return NB.msgs.all().then(function (all) {
       all = all.filter(function (m) { return kinds.indexOf(m.k === 'sticker' ? 'draw' : m.k) >= 0 && !m.out; }).sort(function (a, b) { return a.t - b.t; });
