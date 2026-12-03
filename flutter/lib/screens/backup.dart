@@ -40,7 +40,12 @@ class _BackupState extends State<BackupScreen> {
       if (f.existsSync()) b += f.lengthSync();
       b += (((m['text'] as String?) ?? '').length * 2);
     }
-    if (mounted) setState(() => (total, size) = (all.length, (b * 1.35).round()));
+    if (mounted) {
+      setState(() {
+        total = all.length;
+        size = (b * 1.35).round();
+      });
+    }
   }
 
   String _mb(num b) => b < 1048576 ? '${arNum((b / 1024).round())} ك.ب' : '${arNum(double.parse((b / 1048576).toStringAsFixed(1)))} م.ب';
