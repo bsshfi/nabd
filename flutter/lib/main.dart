@@ -12,8 +12,10 @@ import 'core/crypt.dart';
 import 'core/engine.dart';
 import 'core/push.dart';
 import 'core/remote.dart';
+import 'core/backup.dart';
 import 'core/state.dart';
 import 'core/store.dart';
+import 'screens/backup.dart';
 import 'screens/chat.dart';
 import 'screens/draw.dart';
 import 'screens/home.dart';
@@ -212,6 +214,7 @@ class _ShellState extends State<Shell> {
       if (c != null) NudgeIn.show(c, d);
     };
     Push.onOpen = _openPush;
+    if (Backup.pending != null) WidgetsBinding.instance.addPostFrameCallback((_) => _restorePending());
     if (!Config.demo) Push.init().then((_) => Push.register()).then((_) => Push.ready());
     if (Config.demo) {
       _demoTour();
@@ -225,6 +228,22 @@ class _ShellState extends State<Shell> {
   }
 
   AppLifecycleListener? _life;
+
+  /// نسخة اختارها من شاشة الترحيب (ملف أو Drive): نرجّع محادثات أصحاب هذا الجهاز بعد ما يختار نفسه
+  Future<void> _restorePending() async {
+    final f = Backup.pending;
+    Backup.pending = null;
+    if (f == null) return;
+    try {
+      final n = await Backup.import(f, onlyChats: Backup.deviceChats());
+      s.refresh();
+      final c = navKey.currentContext;
+      if (c != null && c.mounted) toast(c, n > 0 ? 'رجعت ${arNum(n)} رسالة من النسخة ✓' : 'كل رسائل النسخة موجودة', ms: 3500);
+    } catch (e) {
+      final c = navKey.currentContext;
+      if (c != null && c.mounted) toast(c, e is BkErr ? e.msg : 'ما قدرنا نرجّع النسخة');
+    }
+  }
 
   /// نسخة العرض فقط: يتنقّل بين الصفحات لحاله، ويكتب في السجل متى يصوّر الجهاز (لقطات المتجر)
   Future<void> _demoTour() async {
@@ -253,6 +272,9 @@ class _ShellState extends State<Shell> {
       if (mounted) setState(() => tab = i);
       await step('tab$i');
     }
+    navKey.currentState?.push(MaterialPageRoute(builder: (_) => const BackupScreen()));
+    await step('backup');
+    navKey.currentState?.pop();
     if (mounted) setState(() => tab = 0);
     // ignore: avoid_print
     print('NABDSHOT done');

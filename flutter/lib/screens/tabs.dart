@@ -16,6 +16,7 @@ import '../theme.dart';
 import '../widgets/av.dart';
 import '../widgets/member_form.dart';
 import '../widgets/pin.dart';
+import 'backup.dart';
 import 'chat.dart';
 
 /// رأس الصفحات (عنوان كبير)
@@ -211,6 +212,7 @@ class SettingsTab extends StatelessWidget {
           _row('📨', 'شارك الكود مع أحد من العائلة', onTap: () => SharePlus.instance.share(ShareParams(text: 'انضم لعائلتنا في نبض 💜\nالكود: ${s.acct?['code']}\n${Config.site}'))),
         ]),
       _sec('هذا الجهاز', [
+        _row('💾', 'النسخ الاحتياطي', sub: (s.isParent(s.me) && s.devTrusted.contains(s.me)) ? 'Google Drive أو ملف على جهازك' : 'نسخة كاملة على جهازك', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BackupScreen()))),
         _row('🔄', 'تبديل الشخص', onTap: onSwitch),
         _row('🚪', 'فصل هذا الجهاز عن العائلة', sub: 'تقدر ترجع بالكود', onTap: () => parentGate(context, 'فصل الجهاز يحتاج رمز الأب أو الأم', () async {
               final ok = await showDialog<bool>(

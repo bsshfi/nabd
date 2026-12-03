@@ -457,7 +457,7 @@ class S extends ChangeNotifier with WidgetsBindingObserver {
         if (h[x] != null) rec[x] = h[x];
       }
     }
-    for (final x in ['ch', 'rp', 'cap', 'bed', 'cm', 'fr', 'lv']) {
+    for (final x in ['ch', 'rp', 'cap', 'bed', 'cm', 'fr', 'lv', 'fw']) {
       if (h[x] != null) rec[x] = h[x];
     }
     if (await Store.has(meta['id'])) return null;
@@ -595,7 +595,7 @@ class S extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /* ---------------- الإرسال ---------------- */
-  static const _xtra = ['ch', 'rp', 'cap', 'bed', 'cm', 'fr', 'lv'];
+  static const _xtra = ['ch', 'rp', 'cap', 'bed', 'cm', 'fr', 'lv', 'fw'];
 
   Future<void> send(String chat, String kind, {String? text, Uint8List? bytes, String? mime, Map<String, dynamic> extra = const {}, int? at}) async {
     final m = <String, dynamic>{

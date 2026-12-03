@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
@@ -19,6 +20,7 @@ import '../theme.dart';
 import '../widgets/av.dart';
 import '../widgets/icons.dart';
 import 'draw.dart';
+import 'forward.dart';
 import 'nudge.dart';
 import 'home.dart' show Tick;
 
@@ -411,6 +413,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     ]);
     final col = Column(crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start, children: [
       if (!mine && group && !prevSame) Padding(padding: const EdgeInsets.only(bottom: 2, right: 4), child: Text(s.nm(m['s']), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: sc))),
+      // ↪️ رسالة محوّلة
+      if (m['fw'] != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(6, 0, 6, 2),
+          child: Text('↪️ ${m['fw'] == s.me ? 'محوّلة' : 'من ${s.nm(m['fw'])}'}', style: const TextStyle(fontSize: 12, color: C.muted, fontStyle: FontStyle.italic)),
+        ),
       GestureDetector(onLongPress: () => _menu(m), child: body),
       Padding(padding: const EdgeInsets.only(top: 2, left: 4, right: 4), child: meta),
     ]);
@@ -577,18 +585,24 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             right: 12,
             child: IconButton(onPressed: () => Navigator.pop(c), icon: const Icon(Icons.close_rounded, color: Colors.white, size: 30)),
           ),
-          if (canDraw)
-            Positioned(
-              bottom: MediaQuery.of(c).padding.bottom + 24,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Btn('🖍️ كمّل الرسمة', onTap: () {
+          Positioned(
+            bottom: MediaQuery.of(c).padding.bottom + 24,
+            left: 16,
+            right: 16,
+            child: Wrap(alignment: WrapAlignment.center, spacing: 10, runSpacing: 10, children: [
+              if (canDraw)
+                Btn('🖍️ كمّل الرسمة', onTap: () {
                   Navigator.pop(c);
                   _complete(m!, f);
                 }),
-              ),
-            ),
+              if (m != null && canForward(m))
+                Btn('↪️ إعادة إرسال', onTap: () {
+                  Navigator.pop(c);
+                  forwardSheet(context, m!);
+                }),
+              Btn('حفظ', line: true, onTap: () => SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: (m?['mime'] as String?) ?? 'image/jpeg')]))),
+            ]),
+          ),
         ]),
       ),
     ));
@@ -644,8 +658,19 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   ),
                 ),
             ]),
-            if (m['k'] == 'text') ...[
+            if (canForward(m)) ...[
               const SizedBox(height: 10),
+              ListTile(
+                leading: const Icon(Icons.reply_rounded, color: C.brand, textDirection: TextDirection.ltr),
+                title: const Text('↪️ إعادة إرسال'),
+                onTap: () {
+                  Navigator.pop(c);
+                  forwardSheet(context, m);
+                },
+              ),
+            ],
+            if (m['k'] == 'text') ...[
+              if (!canForward(m)) const SizedBox(height: 10),
               ListTile(
                 leading: const Icon(Icons.copy_rounded, color: C.brand),
                 title: const Text('نسخ'),

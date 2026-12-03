@@ -2,8 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+
+import '../core/backup.dart';
 import '../core/state.dart';
 import '../theme.dart';
+import 'backup.dart';
 import 'create.dart';
 
 /// شاشة الترحيب: الدخول بكود العائلة
@@ -30,6 +37,52 @@ class _WelcomeState extends State<Welcome> {
       busy = false;
       err = e ?? '';
     });
+  }
+
+  String bkName = '';
+
+  /// نقرأ رأس النسخة: لو فيها الكود ندخل على طول، والرسائل ترجع بعد ما يختار نفسه
+  Future<void> _useBackup(File f, String from) async {
+    Map j;
+    try {
+      j = jsonDecode(await f.readAsString()) as Map;
+      if (j['app'] != 'nabd' || j['msgs'] is! List) throw 0;
+    } catch (_) {
+      if (mounted) setState(() => err = 'الملف هذا مو نسخة نبض');
+      return;
+    }
+    Backup.pending = f;
+    final n = (j['msgs'] as List).length;
+    setState(() {
+      bkName = '$from · ${arNum(n)} رسالة';
+      err = '';
+    });
+    final code = j['code'] as String?;
+    if (code != null && code.isNotEmpty) {
+      _c.text = code;
+      await _join();
+    } else if (mounted) {
+      toast(context, 'اكتب كود العائلة، وبعدها ترجع الرسائل', ms: 3500);
+    }
+  }
+
+  Future<void> _file() async {
+    final p = await FilePicker.platform.pickFiles(type: FileType.any);
+    final path = p?.files.single.path;
+    if (path != null) await _useBackup(File(path), '📁 ملف');
+  }
+
+  Future<void> _drive() async {
+    setState(() => err = '');
+    try {
+      await GDrive.signIn();
+    } catch (e) {
+      if (mounted) setState(() => err = e is BkErr ? e.msg : 'ما تم الدخول لـ Google');
+      return;
+    }
+    if (!mounted) return;
+    final f = await pickFromDrive(context);
+    if (f != null) await _useBackup(f, '☁️ Google Drive');
   }
 
   @override
@@ -77,6 +130,21 @@ class _WelcomeState extends State<Welcome> {
                 if (err.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(err, textAlign: TextAlign.center, style: const TextStyle(color: C.danger, fontWeight: FontWeight.w600))),
                 const SizedBox(height: 8),
                 const Text('بعدها تختار مين أنت من الأفراد', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: C.muted)),
+                if (bkName.isNotEmpty)
+                  Container(
+                    margin: const EdgeInsets.only(top: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(color: C.brandSoft, borderRadius: BorderRadius.circular(12)),
+                    child: Text('✓ النسخة جاهزة ($bkName) — ترجع بعد ما تختار نفسك', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: C.brand, fontWeight: FontWeight.w600)),
+                  ),
+                const Padding(padding: EdgeInsets.only(top: 12, bottom: 8), child: Divider(height: 1, color: C.line)),
+                const Text('عندك نسخة كاملة؟', textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, color: C.muted, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 8),
+                Row(children: [
+                  Expanded(child: Btn('📁 اختر ملف', small: true, line: true, onTap: busy ? null : _file)),
+                  const SizedBox(width: 8),
+                  Expanded(child: Btn('☁️ رجّع من Google Drive', small: true, line: true, onTap: busy ? null : _drive)),
+                ]),
               ]),
             ),
           ),

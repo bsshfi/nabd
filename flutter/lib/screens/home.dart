@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../core/backup.dart';
 import '../core/state.dart';
 import '../core/store.dart';
 import '../theme.dart';
@@ -107,6 +108,7 @@ class _HomeState extends State<Home> {
               ]),
             ),
             ..._bday(),
+            if (Backup.gdDue) _gdCard(),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
               child: Row(children: [
@@ -142,6 +144,43 @@ class _HomeState extends State<Home> {
       ]),
     );
   }
+
+  bool _gdBusy = false;
+
+  /* ----- تذكير نسخة Drive الأسبوعية (نفس الويب) ----- */
+  Widget _gdCard() => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFCFE3FF), width: 1.5)),
+          child: Row(children: [
+            const Text('☁️', style: TextStyle(fontSize: 28)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('وقت نسخة Google Drive', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                Text(Backup.gdLast == null ? 'ما سويت نسخة لحد الحين' : 'آخر نسخة: ${fmtDate(((Backup.gdLast!['t'] as num?) ?? 0).toInt())}', style: const TextStyle(fontSize: 12.5, color: C.muted)),
+              ]),
+            ),
+            SizedBox(
+              width: 82,
+              child: Btn('انسخ', small: true, busy: _gdBusy, onTap: _gdBusy
+                  ? null
+                  : () async {
+                      setState(() => _gdBusy = true);
+                      try {
+                        await GDrive.signIn();
+                        final n = await Backup.toDrive();
+                        if (mounted) toast(context, '☁️ انحفظت في Google Drive (${arNum(n)} رسالة)', ms: 3500);
+                      } catch (e) {
+                        if (mounted) toast(context, e is BkErr ? e.msg : 'ما قدرنا ننسخ على Drive', ms: 3500);
+                      }
+                      if (mounted) setState(() => _gdBusy = false);
+                    }),
+            ),
+          ]),
+        ),
+      );
 
   /* ----- الرأس: نبض + صورتي + صورة العائلة ----- */
   Widget _hero(double w) {
@@ -321,7 +360,10 @@ class _HomeState extends State<Home> {
   Widget _famCard(_Item g) {
     final fam = s.live();
     final grp = s.grp;
-    return Gl(
+    // 4.2.6: لما فيه رسائل جديدة يطلع حولها إطار أحمر
+    return Container(
+      foregroundDecoration: g.unread > 0 ? BoxDecoration(borderRadius: BorderRadius.circular(22), border: Border.all(color: C.red, width: 2)) : null,
+      child: Gl(
       radius: 22,
       blur: 24,
       dy: 10,
@@ -348,7 +390,13 @@ class _HomeState extends State<Home> {
           Column(children: [
             _meta(g),
             const SizedBox(height: 4),
-            Container(width: 28, height: 28, decoration: const BoxDecoration(color: C.brandSoft, shape: BoxShape.circle), child: const Icon(Icons.chevron_left_rounded, color: C.brand, size: 20)),
+            Visibility(
+              visible: g.unread == 0,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              child: Container(width: 28, height: 28, decoration: const BoxDecoration(color: C.brandSoft, shape: BoxShape.circle), child: const Icon(Icons.chevron_left_rounded, color: C.brand, size: 20)),
+            ),
           ]),
         ]),
         const SizedBox(height: 4),
@@ -380,6 +428,7 @@ class _HomeState extends State<Home> {
           ),
         ]),
       ]),
+      ),
     );
   }
 
