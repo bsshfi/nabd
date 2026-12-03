@@ -1,4 +1,4 @@
-import 'dart:math';
+import 'dart:math' hide e;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
