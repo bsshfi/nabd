@@ -29,9 +29,12 @@ import 'screens/welcome.dart';
 import 'theme.dart';
 import 'widgets/av.dart';
 import 'widgets/icons.dart';
+import 'core/wamd_stats.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // عدّاد الاستخدام المجهول (لوحة الإدارة): متصل الآن، النسخة (APK أو Google Play)، الإصدار
+  if (!const bool.fromEnvironment('DEMO')) WamdStats.start('nabd');
   FlutterCryptography.enable();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.dark, systemNavigationBarColor: Colors.transparent));
