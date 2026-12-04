@@ -1,3 +1,4 @@
+import 'dart:math' show max, min;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -201,7 +202,7 @@ class _HomeState extends State<Home> {
             ),
           ),
         ),
-        Positioned(left: 20, right: 20, top: 72, height: 141, child: Center(child: FamPortrait(width: w - 40))),
+        Positioned(left: 20, right: 20, top: 72, height: 141, child: Center(child: FamPortrait(width: max(260.0, min(352.0, w - 40))))),
         Positioned(
           right: 17,
           top: 2,
