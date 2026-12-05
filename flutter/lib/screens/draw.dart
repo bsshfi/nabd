@@ -15,6 +15,7 @@ import 'package:path_drawing/path_drawing.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
+import '../core/config.dart';
 import '../core/crypt.dart';
 import '../core/engine.dart';
 import '../core/state.dart';
@@ -33,7 +34,8 @@ class DrawScreen extends StatefulWidget {
   final List<String>? cmw;
   final Map? draft;
   final String? demo; // نسخة العرض: نرسم لحالنا عشان اللقطات
-  const DrawScreen({super.key, required this.chat, this.base, this.rp, this.cap, this.cmw, this.draft, this.demo});
+  final String? live; // 👥 غرفة رسم مشترك (من دعوة)
+  const DrawScreen({super.key, required this.chat, this.base, this.rp, this.cap, this.cmw, this.draft, this.demo, this.live});
   @override
   State<DrawScreen> createState() => _DrawState();
 }
@@ -156,12 +158,266 @@ class _DrawState extends State<DrawScreen> {
     _playT?.cancel();
     if (recOn) _rec.stop().ignore();
     _rec.dispose();
+    _liveStop();
     E.dispose();
     repaint.dispose();
     super.dispose();
   }
 
   void _paint() => repaint.value++;
+
+  /* ---------- 👥 الرسم مع بعض في نفس اللحظة (نفس draw.js) ----------
+     غرفة على السيرفر تمرّر رسائل الرسم، وكل رسالة مشفّرة بمفتاح العائلة */
+  WebSocket? _ws;
+  String? lvRoom;
+  List<String> lvPeers = [];
+  final Map<String, DOp> _lvRem = {};
+  final Set<String> _lvR = {};
+  final Map<String, int> _lvSent = {};
+  bool _lvGot = false, _lvApply = false;
+  int _lvLast = 0, _lvTries = 0;
+  Future<void> _lvQ = Future.value(), _lvRq = Future.value();
+
+  Map<String, dynamic> _raw(DOp o) {
+    if (o.t == 's') return {'t': 's', 'id': o.id, 'b': o.b, 'c': o.c, 'w': o.w, 'm': o.m, 'sd': o.sd, 'h': o.h, 'pt': o.pt, 'p': [for (final q in o.p) [q.dx, q.dy]]};
+    if (o.t == 'sh') return {'t': 'sh', 'id': o.id, 'k': o.k, 'c': o.c, 'w': o.w, 'm': o.m, 'a': [o.a.dx, o.a.dy], 'b': [o.bb.dx, o.bb.dy]};
+    if (o.t == 'f') return {'t': 'f', 'id': o.id, 'x': o.x, 'y': o.y, 'c': o.c, 'm': o.m};
+    if (o.t == 'bg') return {'t': 'bg', 'c': o.c};
+    return {'t': 'pg', 'k': o.k};
+  }
+
+  static double _d(Object? v) => (v as num?)?.toDouble() ?? 0;
+  static Offset _o(Object? v) => v is List && v.length > 1 ? Offset(_d(v[0]), _d(v[1])) : Offset.zero;
+
+  DOp _fromRaw(Map o) {
+    final t = '${o['t']}';
+    if (t == 's') return DOp('s', id: '${o['id'] ?? ''}', b: o['b'], c: o['c'], w: _d(o['w']), m: (o['m'] as num?)?.toInt() ?? 0, sd: (o['sd'] as num?)?.toInt() ?? 1, h: (o['h'] as num?)?.toInt() ?? 0, pt: o['pt'], p: [for (final q in (o['p'] as List? ?? [])) _o(q)]);
+    if (t == 'sh') return DOp('sh', id: '${o['id'] ?? ''}', k: o['k'], c: o['c'], w: _d(o['w']), m: (o['m'] as num?)?.toInt() ?? 0, a: _o(o['a']), bb: _o(o['b']));
+    if (t == 'f') return DOp('f', id: '${o['id'] ?? ''}', x: _d(o['x']), y: _d(o['y']), c: o['c'], m: (o['m'] as num?)?.toInt() ?? 0);
+    if (t == 'bg') return DOp('bg', c: o['c']);
+    return DOp('pg', k: o['k']);
+  }
+
+  void _liveStart([String? room]) {
+    if (lvRoom != null) {
+      _liveSheet();
+      return;
+    }
+    final invite = room == null;
+    setState(() {
+      lvRoom = room ?? rid(10);
+      _lvGot = invite;
+      wrapSize = Size.zero; // نعيد حجم الورقة (نفس المقاس عند الكل)
+    });
+    if (invite) {
+      S.I.send(widget.chat, 'text', text: '🎨 تعالوا نرسم مع بعض الحين!', extra: {'lv': lvRoom});
+      toast(context, '👥 أرسلنا دعوة في ${S.I.chatTitle(widget.chat)}، انتظرهم يدخلون', ms: 3500);
+    }
+    _liveConnect();
+  }
+
+  Future<void> _liveConnect() async {
+    final room = lvRoom;
+    if (room == null) return;
+    final s = S.I;
+    final url = '${Config.api.replaceFirst(RegExp('^http'), 'ws')}/live?r=$room&m=${Uri.encodeQueryComponent(s.me ?? '')}&t=${Uri.encodeQueryComponent('${s.acct?['token'] ?? ''}')}';
+    WebSocket ws;
+    try {
+      ws = await WebSocket.connect(url);
+    } catch (_) {
+      if (lvRoom == room && _lvTries++ < 6) Timer(Duration(milliseconds: 800 * _lvTries), _liveConnect);
+      return;
+    }
+    if (lvRoom != room) {
+      ws.close();
+      return;
+    }
+    _ws = ws;
+    _lvTries = 0;
+    _lvSend({'k': 'hi'});
+    if (mounted) setState(() {});
+    ws.listen((ev) {
+      if (_ws != ws || lvRoom == null) return;
+      Map j;
+      try {
+        j = jsonDecode(ev as String) as Map;
+      } catch (_) {
+        return;
+      }
+      if (j['k'] == 'peers') {
+        final before = lvPeers.length;
+        lvPeers = List<String>.from(j['who'] ?? []);
+        if (lvPeers.length > before && before > 0) _Snd.pop(880);
+        if (mounted) setState(() {});
+        return;
+      }
+      if (j['k'] == 'm') {
+        _lvRq = _lvRq.then((_) async {
+          final o = await Crypt.decJSON('${j['d']}');
+          if (o is Map) await _liveIn(o);
+        }).catchError((_) {});
+      }
+    }, onDone: () {
+      if (_ws != ws || lvRoom == null) return;
+      lvPeers = [];
+      if (mounted) setState(() {});
+      if (_lvTries++ < 6) Timer(Duration(milliseconds: 800 * _lvTries), _liveConnect);
+    }, onError: (_) {});
+  }
+
+  void _liveStop() {
+    final w = _ws;
+    _ws = null;
+    lvRoom = null;
+    lvPeers = [];
+    try {
+      w?.close();
+    } catch (_) {}
+  }
+
+  void _lvSend(Map<String, dynamic> o) {
+    if (lvRoom == null) return;
+    _lvQ = _lvQ.then((_) async {
+      final d = await Crypt.encJSON(o);
+      final w = _ws;
+      if (w != null && w.readyState == WebSocket.open) w.add(d);
+    }).catchError((_) {});
+  }
+
+  // الخط: نرسل النقاط الجديدة كل ٦٠ م.ث تقريباً وهو يرسم، والباقي لما يرفع إصبعه
+  void _lvStroke(DOp o, bool end) {
+    if (lvRoom == null || o.t != 's') return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (!end && now - _lvLast < 60) return;
+    _lvLast = now;
+    final from = _lvSent[o.id] ?? 0;
+    if (from >= o.p.length && !end) return;
+    _lvSend({
+      'k': 's',
+      'id': o.id,
+      'i': from,
+      'o': {'b': o.b, 'c': o.c, 'w': o.w, 'm': o.m, 'sd': o.sd, 'h': o.h, 'pt': o.pt},
+      'p': [for (final q in o.p.skip(from)) [q.dx, q.dy]],
+    });
+    _lvSent[o.id] = o.p.length;
+  }
+
+  Future<void> _liveIn(Map o) async {
+    if (lvRoom == null || !mounted) return;
+    int find(String id) => E.ops.indexWhere((x) => x.id == id);
+    switch (o['k']) {
+      case 'hi':
+        if (E.hasInk || E.ops.isNotEmpty) _lvSend({'k': 'st', 'ops': encodeOps(E.ops, E.W / E.H)});
+      case 'st':
+      case 'pg':
+        if (o['k'] == 'st' && (_lvGot || E.hasInk)) return;
+        _lvGot = true;
+        _lvApply = true;
+        try {
+          await _loadDraft({'id': draftId, 'ops': jsonDecode('${o['ops']}')});
+        } catch (_) {}
+        _lvApply = false;
+      case 's':
+        final id = '${o['id']}';
+        var op = _lvRem[id];
+        if (op == null) {
+          op = _fromRaw({...Map<String, dynamic>.from((o['o'] as Map?) ?? {}), 't': 's', 'id': id, 'p': []});
+          _lvRem[id] = op;
+          _lvR.add(id);
+          E.ops.add(op);
+        }
+        for (final q in (o['p'] as List? ?? [])) {
+          op.p.add(_o(q));
+        }
+        await E.redraw();
+        _remoteChanged();
+      case 'op':
+        final r = o['o'];
+        if (r is! Map) return;
+        final op = _fromRaw(r);
+        if (op.id.isNotEmpty && find(op.id) >= 0) return;
+        if (op.id.isNotEmpty) _lvR.add(op.id);
+        E.ops.add(op);
+        if (op.t == 'bg') {
+          await E.redraw();
+        } else {
+          await E.commit(op);
+        }
+        _remoteChanged();
+      case 'u':
+        final ix = find('${o['id']}');
+        if (ix >= 0) {
+          E.ops.removeAt(ix);
+          _lvRem.remove(o['id']);
+          await E.redraw();
+          _remoteChanged();
+        }
+    }
+  }
+
+  void _remoteChanged() {
+    _paint();
+    if (mounted) setState(() {});
+    _saveT?.cancel();
+    _saveT = Timer(const Duration(milliseconds: 2500), _autoSave);
+  }
+
+  void _liveSheet() {
+    _sheet('👥 نرسم مع بعض', (c, set) {
+      return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (lvPeers.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('لسى ما دخل أحد', style: TextStyle(color: C.muted))),
+        for (final id in lvPeers)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(children: [
+              Av(id, size: 34),
+              const SizedBox(width: 10),
+              Expanded(child: Text('${S.I.nm(id)}${id == S.I.me ? ' (أنت)' : ''}', style: const TextStyle(fontWeight: FontWeight.w700))),
+              Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: const Color(0xFFE5F7EC), borderRadius: BorderRadius.circular(99)), child: const Text('موجود', style: TextStyle(fontSize: 12, color: C.ok))),
+            ]),
+          ),
+        const SizedBox(height: 10),
+        OutlinedButton(
+          onPressed: () {
+            Navigator.pop(c);
+            S.I.send(widget.chat, 'text', text: '🎨 تعالوا نرسم مع بعض الحين!', extra: {'lv': lvRoom});
+            toast(context, '📨 انرسلت');
+          },
+          child: const Text('📨 أرسل الدعوة مرة ثانية'),
+        ),
+        const SizedBox(height: 6),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: C.bg, foregroundColor: C.ink),
+          onPressed: () {
+            Navigator.pop(c);
+            setState(() {
+              _liveStop();
+              wrapSize = Size.zero;
+            });
+            toast(context, 'رجعت ترسم لحالك');
+          },
+          child: const Text('أكمل لحالي'),
+        ),
+      ]);
+    });
+  }
+
+  Widget _liveChip() {
+    if (lvRoom == null) return const SizedBox();
+    final on = _ws != null && _ws!.readyState == WebSocket.open, others = lvPeers.where((x) => x != S.I.me).toList();
+    return GestureDetector(
+      onTap: _liveSheet,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99), boxShadow: const [BoxShadow(color: C.shadow, blurRadius: 10)]),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(width: 9, height: 9, decoration: BoxDecoration(shape: BoxShape.circle, color: on ? const Color(0xFF23C16B) : C.soft)),
+          const SizedBox(width: 6),
+          if (others.isNotEmpty) ...[for (final id in others.take(4)) Padding(padding: const EdgeInsets.only(left: 2), child: Av(id, size: 24)), const SizedBox(width: 4), const Text('معك', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13))] else Text(on ? 'ننتظرهم يدخلون…' : 'نتصل…', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        ]),
+      ),
+    );
+  }
 
   /// نسخة العرض: صفحة ملوّنة وفُرش مختلفة (للتأكد إن الرسم يطلع مثل الويب)
   Future<void> _demo(String k) async {
@@ -226,7 +482,9 @@ class _DrawState extends State<DrawScreen> {
     setState(() => ready = true);
     _paint();
     if (first) {
-      if (widget.demo != null) {
+      if (widget.live != null) {
+        _liveStart(widget.live);
+      } else if (widget.demo != null) {
         _demo(widget.demo!);
       } else if (widget.draft != null) {
         _loadDraft(widget.draft!);
@@ -377,6 +635,7 @@ class _DrawState extends State<DrawScreen> {
       if (cur != null && (cur!.t == 'sh' || cur!.p.length < 10)) {
         E.ops.remove(cur);
         E.cancelLive();
+        if (cur!.t == 's') _lvSend({'k': 'u', 'id': cur!.id});
       } else if (cur != null) {
         _commit(cur!);
         _changed();
@@ -394,6 +653,7 @@ class _DrawState extends State<DrawScreen> {
       final o = DOp('f', id: rid(6), x: p.dx, y: p.dy, c: color, m: mirror);
       E.ops.add(o);
       _commit(o);
+      _lvSend({'k': 'op', 'o': _raw(o)});
       _Snd.pop(520);
       HapticFeedback.lightImpact();
       _changed();
@@ -440,6 +700,7 @@ class _DrawState extends State<DrawScreen> {
     if ((lp.dx - p.dx).abs() + (lp.dy - p.dy).abs() < .0025) return;
     o.p.add(p);
     E.bake(o);
+    _lvStroke(o, false);
     _paint();
   }
 
@@ -457,6 +718,11 @@ class _DrawState extends State<DrawScreen> {
     }
     cur = null;
     _commit(o);
+    if (o.t == 'sh') {
+      _lvSend({'k': 'op', 'o': _raw(o)});
+    } else {
+      _lvStroke(o, true);
+    }
     _changed();
   }
 
@@ -482,8 +748,10 @@ class _DrawState extends State<DrawScreen> {
   void _undo() {
     if (busy) return;
     for (var i = E.ops.length - 1; i >= 0; i--) {
-      if (E.ops[i].t != 'pg') {
-        redo.add(E.ops.removeAt(i));
+      if (E.ops[i].t != 'pg' && !_lvR.contains(E.ops[i].id)) {
+        final u = E.ops.removeAt(i);
+        redo.add(u);
+        if (u.id.isNotEmpty) _lvSend({'k': 'u', 'id': u.id});
         break;
       }
     }
@@ -497,6 +765,7 @@ class _DrawState extends State<DrawScreen> {
     if (busy || redo.isEmpty) return;
     final o = redo.removeLast();
     E.ops.add(o);
+    _lvSend({'k': 'op', 'o': _raw(o)});
     if (o.t == 'bg') {
       _redraw();
     } else {
@@ -542,6 +811,7 @@ class _DrawState extends State<DrawScreen> {
     frames = null;
     await _redraw();
     after?.call();
+    if (lvRoom != null && !_lvApply) _lvSend({'k': 'pg', 'ops': encodeOps(E.ops, E.W / E.H)});
   }
 
   Future<void> _startTrace(String text) async {
@@ -883,7 +1153,7 @@ class _DrawState extends State<DrawScreen> {
                 _icb(const Icon(Icons.redo_rounded, size: 24, color: C.ink), redo.isNotEmpty ? _redo : null, 'إعادة'),
               ]),
               const SizedBox(height: 8),
-              Expanded(child: _canvas()),
+              Expanded(child: lvRoom != null ? Stack(children: [Center(child: AspectRatio(aspectRatio: .75, child: _canvas())), Positioned(top: 8, left: 0, right: 0, child: Center(child: _liveChip()))]) : _canvas()),
               const SizedBox(height: 8),
               _panel(),
             ]),
@@ -1455,6 +1725,7 @@ class _DrawState extends State<DrawScreen> {
                 onTap: () => go(() {
                   if (bc != E.bg()) {
                     E.ops.add(DOp('bg', c: bc));
+                    _lvSend({'k': 'op', 'o': {'t': 'bg', 'c': bc}});
                     _redraw();
                     _changed();
                   }
@@ -1576,6 +1847,7 @@ class _DrawState extends State<DrawScreen> {
                 setState(() => cm = !cm);
                 toast(context, cm ? '🤝 بعد الإرسال يقدرون يكمّلونها' : 'رجعت رسمة عادية');
               }), on: cm),
+          item('👥', 'ارسم مع أحد الحين', lvRoom != null ? 'شغّال ✓' : 'نفس الورقة، كل واحد من جهازه', () => go(_liveStart), on: lvRoom != null),
           item('👣', 'تعلّم ترسم', 'قطة، بيت، فراشة… خطوة خطوة', () => go(() => _pageSheet('learn'))),
           item('✏️', 'تتبّع الحروف', 'الحروف والأرقام واسمك', () => go(() => _pageSheet('abc'))),
           item('📷', 'ارسم على صورة', 'شنب ونظارة على صورة 😄', () => go(() => _pageSheet('photo'))),

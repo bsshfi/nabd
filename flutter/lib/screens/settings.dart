@@ -289,6 +289,15 @@ class _SettingsState extends State<SettingsTab> with WidgetsBindingObserver {
           _row(_e('💾'), admin ? 'النسخ الاحتياطي وكود العائلة' : 'النسخ الاحتياطي', sub: 'Google Drive أو ملف على جهازك', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BackupScreen()))),
         ]),
       ],
+      if (!parent && !admin) ...[
+        const SizedBox(height: 12),
+        _list([
+          _row(_e('💾'), 'النسخ الاحتياطي',
+              sub: 'نسخة كاملة على جهازك',
+              trail: const Icon(Icons.lock_rounded, size: 16, color: C.soft),
+              onTap: () => parentGate(context, 'النسخ الاحتياطي يحتاج رمز الأب أو الأم', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BackupScreen())))),
+        ]),
+      ],
       _label('التنبيهات'),
       _list([
         _row(_e('🔔'), notif,

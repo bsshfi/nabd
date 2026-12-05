@@ -299,7 +299,8 @@ class _BackupState extends State<BackupScreen> {
           const SizedBox(height: 8),
           const Text('الرسائل ما تنحفظ في السيرفر، فهذي النسخة هي الطريقة الوحيدة لترجيعها لو انحذف التطبيق.', style: TextStyle(fontSize: 12, color: C.muted, height: 1.6)),
         ]),
-        _card([
+        if (s.isParent(s.me) || _admin)
+          _card([
           _tog('تذكير أسبوعي بالنسخ', 'إشعار كل جمعة الساعة ٨ مساءً', Store.get('reminder') == true, _reminder),
         ]),
       ]),

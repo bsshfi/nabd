@@ -14,11 +14,13 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
+import '../core/api.dart';
 import '../core/state.dart';
 import '../core/store.dart';
 import '../theme.dart';
 import '../widgets/av.dart';
 import '../widgets/icons.dart';
+import 'chat_extras.dart';
 import 'draw.dart';
 import 'forward.dart';
 import 'nudge.dart';
@@ -52,6 +54,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   final List<double> _amps = [];
   Timer? _ampT;
   String? _recPath;
+  String fx = 'none'; // 🎭 مؤثر الصوت
+  bool _wav = false; // التسجيل بصيغة WAV (عشان المؤثر)
+  int? _bed; // 🌙 رسالة النوم: وقت وصولها
+  (RegExp, String)? _spellHit;
 
   // التشغيل
   static final AudioPlayer player = AudioPlayer();
@@ -70,6 +76,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _txt.addListener(() {
       final t = _txt.text.trim().isNotEmpty;
       if (t != typing) setState(() => typing = t);
+      if (!s.isParent(s.me)) {
+        final h = spellHit(_txt.text);
+        if (h?.$2 != _spellHit?.$2) setState(() => _spellHit = h);
+      }
     });
     _ps = player.onPositionChanged.listen((p) => mounted ? setState(() => pos = p) : null);
     _pd = player.onDurationChanged.listen((d) => mounted ? setState(() => total = d) : null);
@@ -200,23 +210,28 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   /* ---------------- التسجيل ---------------- */
-  Future<void> _startRec() async {
+  Future<void> _startRec({int? bed, bool wav = false}) async {
     if (recording) return;
+    _bed = bed;
+    _wav = wav;
+    if (!wav) fx = 'none';
     if (!await _rec.hasPermission()) {
       if (mounted) toast(context, 'اسمح لنبض يستخدم الميكروفون من إعدادات الجهاز');
       return;
     }
     await player.stop();
     final dir = await getTemporaryDirectory();
-    _recPath = '${dir.path}/rec_${DateTime.now().millisecondsSinceEpoch}.m4a';
-    await _rec.start(const RecordConfig(encoder: AudioEncoder.aacLc, bitRate: 48000, sampleRate: 22050, numChannels: 1), path: _recPath!);
+    _recPath = '${dir.path}/rec_${DateTime.now().millisecondsSinceEpoch}.${wav ? 'wav' : 'm4a'}';
+    await _rec.start(
+        wav ? const RecordConfig(encoder: AudioEncoder.wav, sampleRate: 16000, numChannels: 1) : const RecordConfig(encoder: AudioEncoder.aacLc, bitRate: 48000, sampleRate: 22050, numChannels: 1),
+        path: _recPath!);
     HapticFeedback.mediumImpact();
     _amps.clear();
     _ampT = Timer.periodic(const Duration(milliseconds: 100), (_) async {
       final a = await _rec.getAmplitude();
       _amps.add(pow(10, (a.current.clamp(-60.0, 0.0)) / 20).toDouble());
       if (mounted) setState(() {});
-      if (DateTime.now().millisecondsSinceEpoch - recStart > 5 * 60000) _stopRec(true);
+      if (DateTime.now().millisecondsSinceEpoch - recStart > (_wav ? 45000 : 5 * 60000)) _stopRec(true);
     });
     setState(() {
       recording = true;
@@ -224,10 +239,29 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     });
   }
 
+  /// 🎭 اختيار مؤثر وقت التسجيل: نبدأ التسجيل من جديد بصيغة تقدر تتعدّل
+  Future<void> _pickFx(String f) async {
+    HapticFeedback.selectionClick();
+    setState(() => fx = f);
+    if (f == 'none' || _wav) return;
+    final bed = _bed;
+    _ampT?.cancel();
+    final p = await _rec.stop();
+    if (p != null) File(p).delete().ignore();
+    setState(() => recording = false);
+    await _startRec(bed: bed, wav: true);
+    fx = f;
+    if (mounted) toast(context, '🎭 تكلّم الحين ${fxList.firstWhere((x) => x.$1 == f).$2.split(' ').last}!');
+  }
+
   Future<void> _stopRec(bool send) async {
     _ampT?.cancel();
     final path = await _rec.stop();
-    final dur = (DateTime.now().millisecondsSinceEpoch - recStart) / 1000;
+    var dur = (DateTime.now().millisecondsSinceEpoch - recStart) / 1000;
+    final bed = _bed, wav = _wav, f0 = fx;
+    _bed = null;
+    _wav = false;
+    fx = 'none';
     setState(() => recording = false);
     if (!send || path == null) return;
     if (dur < .8) {
@@ -235,8 +269,21 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       return;
     }
     final f = File(path);
-    final bytes = await f.readAsBytes();
+    var bytes = await f.readAsBytes();
     f.delete().ignore();
+    var mime = 'audio/mp4';
+    var wf = _shrink(_amps, 32);
+    if (wav) {
+      mime = 'audio/wav';
+      final r = f0 != 'none' ? applyFx(bytes, f0) : null;
+      if (r != null) {
+        bytes = r.$1;
+        wf = r.$2;
+        dur = r.$3;
+      } else if (f0 != 'none' && mounted) {
+        toast(context, 'ما قدرنا نطبّق المؤثر، انرسل بصوتك العادي');
+      }
+    }
     final silent = _amps.isEmpty || _amps.reduce(max) < 0.012;
     if (silent && mounted) {
       final go = await showDialog<bool>(
@@ -249,7 +296,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       );
       if (go != true) return;
     }
-    s.send(chat, 'voice', bytes: bytes, mime: 'audio/mp4', extra: {'dur': (dur * 10).round() / 10, 'wf': _shrink(_amps, 32)});
+    s.send(chat, 'voice', bytes: bytes, mime: mime, at: bed, extra: {'dur': (dur * 10).round() / 10, 'wf': wf, if (bed != null) 'bed': 1});
+    if (bed != null && mounted) toast(context, '🌙 توصل ${fmtDay(bed)} الساعة ${fmtTime(bed)}', ms: 3500);
   }
 
   static List<double> _shrink(List<double> a, int n) {
@@ -320,6 +368,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 if (sub.isNotEmpty) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: C.muted)),
               ]),
             ),
+            IconButton(onPressed: () async {
+              await wallSheet(context, chat);
+              if (mounted) setState(() {});
+            }, icon: const Text('🎨', style: TextStyle(fontSize: 20))),
             if (!grp && s.canNudge(other))
               Material(
                 color: C.orange,
@@ -343,7 +395,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         // الرسائل
         Expanded(
           child: CustomPaint(
-            painter: _Dots(),
+            painter: WallPainter(wallOf(chat), wallColor(chat)),
             child: ms.isEmpty
                 ? const Center(child: Text('ابدأوا السوالف 👋', style: TextStyle(color: C.muted, fontSize: 16)))
                 : ListView.builder(
@@ -459,6 +511,27 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   Widget _body(Map<String, dynamic> m, bool mine, Color sc) {
     final k = m['k'];
+    if (k == 'text' && m['lv'] != null) {
+      // 👥 دعوة رسم مشترك
+      final fresh = DateTime.now().millisecondsSinceEpoch - ((m['t'] as num?) ?? 0) < 3 * 3600000;
+      return Container(
+        width: 230,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: C.brand.withValues(alpha: .35), width: 1.5)),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('👥🎨', style: TextStyle(fontSize: 30)),
+          Text('${m['text'] ?? ''}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: C.ink)),
+          const SizedBox(height: 8),
+          fresh
+              ? FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: C.brand),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DrawScreen(chat: chat, live: '${m['lv']}'))),
+                  child: Text(mine ? 'ارجع للرسم' : 'انضم للرسم', style: const TextStyle(fontWeight: FontWeight.w800)),
+                )
+              : const Text('انتهت الجلسة', style: TextStyle(fontSize: 12.5, color: C.muted)),
+        ]),
+      );
+    }
     if (k == 'text') {
       final t = (m['text'] as String?) ?? '';
       final en = _emojiOnly(t);
@@ -635,6 +708,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   void _menu(Map<String, dynamic> m) {
     HapticFeedback.mediumImpact();
+    if (m['sched'] != null && m['out'] != null) {
+      _schedMenu(m);
+      return;
+    }
     final my = ((m['re'] as Map?) ?? {})[s.me];
     showModalBottomSheet(
       context: context,
@@ -688,6 +765,46 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   /* ---------------- الكتابة والأدوات ---------------- */
+  /// رسالة مجدولة: تنلغي قبل وقتها
+  void _schedMenu(Map<String, dynamic> m) {
+    final at = (m['sched'] as num).toInt();
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: C.bg,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('⏰', style: TextStyle(fontSize: 44)),
+            Text(m['bed'] != null ? 'رسالة النوم' : 'رسالة مجدولة', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+            Text('تنرسل ${fmtDay(at)} الساعة ${fmtTime(at)}', style: const TextStyle(color: C.muted)),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: C.danger, padding: const EdgeInsets.symmetric(vertical: 14)),
+                onPressed: () async {
+                  Navigator.pop(c);
+                  try {
+                    await Api.post('/sched/cancel', {'id': m['id']});
+                    await Store.delMsg(m['id']);
+                    if (mounted) setState(() => ms.removeWhere((x) => x['id'] == m['id']));
+                    if (mounted) toast(context, 'انلغت ✓');
+                  } catch (_) {
+                    if (mounted) toast(context, 'ما فيه اتصال');
+                  }
+                },
+                child: const Text('إلغاء الرسالة', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              ),
+            ),
+            TextButton(onPressed: () => Navigator.pop(c), child: const Text('رجوع')),
+          ]),
+        ),
+      ),
+    );
+  }
+
   Widget _composer() {
     final parent = s.isParent(s.me);
     final qr = parent ? ['❤️', 'شاطر 👏', 'أحبك 💕', 'تعال 🏃', 'الأكل جاهز 🍽️', 'نام بدري 🌙', 'أنا جاي 🚗', 'شكراً 🙏'] : ['❤️', '😂', 'تم 👍', 'أحبك 💕', 'جاي 🏃', 'وينك؟', 'اشتقت لك 🥺', 'تصبح على خير 🌙'];
@@ -696,16 +813,32 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       final secs = (DateTime.now().millisecondsSinceEpoch - recStart) ~/ 1000;
       final lvl = _amps.isEmpty ? 0.0 : _amps.last;
       return Container(
-        padding: EdgeInsets.fromLTRB(10, 12, 10, 12 + bottom),
+        padding: EdgeInsets.fromLTRB(10, 8, 10, 12 + bottom),
         decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: C.line))),
-        child: Row(children: [
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, runSpacing: 6, children: [
+            const Text('🎭 غيّر صوتك:', style: TextStyle(fontSize: 13, color: C.muted)),
+            for (final x in fxList)
+              GestureDetector(
+                onTap: () => _pickFx(x.$1),
+                child: Container(
+                  height: 38,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: fx == x.$1 ? C.ink : C.bg, borderRadius: BorderRadius.circular(99)),
+                  child: Text(x.$2, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fx == x.$1 ? Colors.white : C.muted)),
+                ),
+              ),
+          ]),
+          const SizedBox(height: 8),
+          Row(children: [
           IconButton(onPressed: () => _stopRec(false), icon: const Icon(Icons.delete_outline_rounded, color: C.danger, size: 30)),
           const SizedBox(width: 6),
           AnimatedContainer(duration: const Duration(milliseconds: 100), width: 12 + lvl * 14, height: 12 + lvl * 14, decoration: const BoxDecoration(color: C.red, shape: BoxShape.circle)),
           const SizedBox(width: 10),
           Text('${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
           const SizedBox(width: 8),
-          const Expanded(child: Text('يسجّل… 🎤', style: TextStyle(color: C.muted))),
+          Expanded(child: Text(_bed != null ? '🌙 رسالة النوم · ${fmtTime(_bed!)}' : s.isParent(s.me) ? 'يسجّل… 🎤' : 'تكلّم الحين… 🎤', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.muted))),
           GestureDetector(
             onTap: () => _stopRec(true),
             child: Container(
@@ -719,6 +852,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               child: const Center(child: RotatedBox(quarterTurns: 0, child: _SendIcon())),
             ),
           ),
+        ]),
         ]),
       );
     }
@@ -751,8 +885,38 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             Expanded(child: _tool('pen', 'رسم', const Color(0xFFFFF1E6), const Color(0xFF8A3A10), _draw)),
             const SizedBox(width: 8),
             Expanded(child: _tool('cam', 'صورة', const Color(0xFFEAF1FC), const Color(0xFF1F4F9E), _photo)),
+            if (parent && chat != 'g' && !s.isParent(s.otherOf(chat))) ...[
+              const SizedBox(width: 8),
+              Expanded(
+                  child: _tool('', '🌙 رسالة النوم', const Color(0xFFE6E9FB), const Color(0xFF3340A0), () async {
+                final at = await bedSheet(context, chat);
+                if (at != null) _startRec(bed: at);
+              })),
+            ],
+            if (!parent) ...[
+              const SizedBox(width: 8),
+              Expanded(child: _tool('', '😊 إيموجي', const Color(0xFFFFF4CC), const Color(0xFF7A5600), () => emojiSheet(context, _txt))),
+            ],
           ]),
         if (!typing) const SizedBox(height: 8),
+        if (_spellHit != null)
+          Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+            decoration: BoxDecoration(color: const Color(0xFFE7F5EC), borderRadius: BorderRadius.circular(14)),
+            child: Row(children: [
+              Expanded(child: Text('✏️ تقصد «${_spellHit!.$2}»؟', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF1D6B3E)))),
+              TextButton(
+                style: TextButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF1D6B3E)),
+                onPressed: () {
+                  _txt.text = spellFix(_txt.text, _spellHit!);
+                  _txt.selection = TextSelection.collapsed(offset: _txt.text.length);
+                  setState(() => _spellHit = null);
+                },
+                child: const Text('إيه', style: TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            ]),
+          ),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Expanded(
             child: TextField(
@@ -775,6 +939,18 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               ),
             ),
           ),
+          if (typing && parent)
+            IconButton(
+              onPressed: () async {
+                final v = _txt.text.trim();
+                final at = await schedSheet(context);
+                if (at == null || v.isEmpty) return;
+                _txt.clear();
+                s.send(chat, 'text', text: v, at: at);
+                if (mounted) toast(context, '⏰ تنرسل ${fmtDay(at)} ${fmtTime(at)}', ms: 3000);
+              },
+              icon: const Text('⏰', style: TextStyle(fontSize: 22)),
+            ),
           const SizedBox(width: 8),
           GestureDetector(
             onTap: () => typing ? _sendText() : _startRec(),
@@ -803,8 +979,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 11),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              LineIcon(ic, color: fg, size: 22, stroke: 2.2),
-              const SizedBox(width: 6),
+              if (ic.isNotEmpty) ...[LineIcon(ic, color: fg, size: 22, stroke: 2.2), const SizedBox(width: 6)],
               Text(t, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: fg)),
             ]),
           ),
