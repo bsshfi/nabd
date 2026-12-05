@@ -1,0 +1,20 @@
+--------- beginning of main
+12-05 14:46:16.608  5537  5589 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-05 14:46:35.976  5537  5537 I flutter : NABDSHOT home
+12-05 14:46:42.987  5537  5537 I flutter : NABDSHOT chat-g
+12-05 14:46:50.997  5537  5537 I flutter : NABDSHOT chat-p_dad_k1
+12-05 14:46:59.093  5537  5537 I flutter : NABDSHOT chat-p_dad_k2
+12-05 14:47:07.103  5537  5537 I flutter : NABDSHOT draw-page
+12-05 14:47:15.232  5537  5537 I flutter : NABDSHOT draw-trace
+12-05 14:47:23.247  5537  5537 I flutter : NABDSHOT draw-lesson
+12-05 14:47:31.354  5537  5537 I flutter : NABDSHOT tab1
+12-05 14:47:38.357  5537  5537 I flutter : NABDSHOT tab2
+12-05 14:47:45.359  5537  5537 I flutter : NABDSHOT tab3
+12-05 14:47:52.363  5537  5537 I flutter : NABDSHOT tab4
+12-05 14:47:59.369  5537  5537 I flutter : NABDSHOT backup
+12-05 14:48:07.377  5537  5537 I flutter : NABDSHOT portrait
+12-05 14:48:14.383  5537  5537 I flutter : NABDSHOT group
+12-05 14:48:21.389  5537  5537 I flutter : NABDSHOT buy
+12-05 14:48:28.393  5537  5537 I flutter : NABDSHOT tasks
+12-05 14:48:35.397  5537  5537 I flutter : NABDSHOT rewards
+12-05 14:48:38.403  5537  5537 I flutter : NABDSHOT done
