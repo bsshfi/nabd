@@ -77,6 +77,7 @@
       (admin ? '<div class="list"><button id="goDev">' + ic('phone') + '<span class="grow">أجهزة العائلة</span><span class="tiny muted">التحديث والحذف والصلاحيات</span>' + ic('back', 'style="transform:scaleX(-1);color:var(--soft)"') + '</button>' +
         '<button id="goLink">' + ic('key') + '<span class="grow">ربط جهاز جديد</span>' + ic('back', 'style="transform:scaleX(-1);color:var(--soft)"') + '</button></div>' : '') +
       (parent ? '<div class="list"><button id="goFp"><img src="icons/3d/house.png" alt="" style="width:24px;height:24px"><span class="grow">صورة العائلة في الرئيسية</span><span class="tiny muted">خلفية، ومين يطلع فيها</span>' + ic('back', 'style="transform:scaleX(-1);color:var(--soft)"') + '</button><button id="goBak">' + ic('down') + '<span class="grow">النسخ الاحتياطي' + (admin ? ' وكود العائلة' : '') + '</span>' + ic('back', 'style="transform:scaleX(-1);color:var(--soft)"') + '</button></div>' : '') +
+      (!parent && !admin ? '<div class="list"><button id="goBak">' + ic('down') + '<span class="grow">النسخ الاحتياطي</span><span class="soft">' + ic('lock', 'style="width:16px;height:16px"') + '</span></button></div>' : '') +
       '<span class="label">التنبيهات</span><div class="list"><div id="nrow">' + ic('bell') + '<span class="grow" id="nst">…</span></div></div>' +
       '<span class="label">التخزين</span><div class="list"><div class="col" style="align-items:stretch;gap:8px"><span class="row" style="justify-content:space-between"><span>على هذا الجهاز</span><span class="small muted" id="sz">…</span></span><span class="bar"><i id="szb" style="display:block;width:0;background:var(--accent)"></i></span></div>' +
       '<div>' + ic('shield') + '<span class="grow col" style="gap:0"><span>الرسالة في السيرفر</span><span class="tiny muted">مشفّرة، وتنحذف أول ما توصل، وبحد أقصى ٣ أيام</span></span></div>' +
@@ -102,7 +103,7 @@
     if ($('#addM')) $('#addM').onclick = addMember;
     if ($('#goDev')) $('#goDev').onclick = A.devices;
     if ($('#goLink')) $('#goLink').onclick = linkSheet;
-    if ($('#goBak')) $('#goBak').onclick = A.backup;
+    if ($('#goBak')) $('#goBak').onclick = parent || admin ? function () { A.backup(); } : function () { A.parentGate(function () { A.backup(true); }, 'النسخ الاحتياطي يحتاج رمز الأب أو الأم'); };
     if ($('#goFp')) $('#goFp').onclick = portraitSheet;
     if ($('#myAv')) $('#myAv').onclick = A.editMe;
     if ($('#chPin')) $('#chPin').onclick = function () {
@@ -444,8 +445,10 @@
   }
 
   /* ================= النسخ الاحتياطي ================= */
-  A.backup = function () {
-    if (!A.isParent(S.me) && !canAdmin()) return A.settings();
+  // ok = الطفل دخل برمز الأب أو الأم (نسخة ملف على جهازه بس، بدون Drive وكود العائلة)
+  A.backup = function (ok) {
+    var kid = !A.isParent(S.me) && !canAdmin();
+    if (kid && ok !== true && S.view !== 'backup') return A.settings();
     S.view = 'backup';
     var admin = canAdmin();
     Promise.all([NB.kv.get('lastBackup'), NB.kv.get('gdLast'), gdOpt(), NB.kv.get('gdOn'), NB.kv.get('gdEmail')]).then(function (R) {
@@ -467,7 +470,7 @@
         '<span class="row tiny muted" style="justify-content:space-between"><span>آخر نسخة: ' + (last ? A.fmtDate(last) : 'ما فيه') + '</span><span id="bs">…</span></span>' +
         '<div class="row" style="gap:8px"><button class="btn brand" id="bx" style="flex:3">حفظ نسخة كاملة</button><label class="btn line" style="flex:2;border-color:var(--brand);color:var(--brand-ink)">استرجاع من ملف<input type="file" id="bi" accept=".json,.nabd,application/json" hidden></label></div>' +
         '<span class="tiny muted">الرسائل ما تنحفظ في السيرفر، فهذي النسخة هي الطريقة الوحيدة لترجيعها لو انحذف التطبيق.</span></div>' +
-        '<button class="card row" id="rem" style="text-align:start"><span class="grow col" style="gap:0"><span>تذكير أسبوعي بالنسخ</span><span class="tiny muted">إشعار كل جمعة الساعة ٨ مساءً</span></span><span class="tog' + (S.reminder ? ' on' : '') + '" id="remT"></span></button>');
+        (kid ? '' : '<button class="card row" id="rem" style="text-align:start"><span class="grow col" style="gap:0"><span>تذكير أسبوعي بالنسخ</span><span class="tiny muted">إشعار كل جمعة الساعة ٨ مساءً</span></span><span class="tog' + (S.reminder ? ' on' : '') + '" id="remT"></span></button>'));
       bindBack(A.settings);
       if ($('#gdB')) {
         GD.preload();
@@ -498,7 +501,7 @@
         var f = this.files[0]; this.value = ''; if (!f) return;
         A.importBackup(f).then(function (n) { A.toast('رجعت ' + A.num(n) + ' رسالة ✓', 3500); A.backup(); }, function (e) { A.toast(e && e.msg || 'الملف هذا ما ينفع'); });
       };
-      $('#rem').onclick = function () {
+      if ($('#rem')) $('#rem').onclick = function () {
         var on = !S.reminder;
         A.api('/reminder', { on: on }).then(function () {
           S.reminder = on; $('#remT').classList.toggle('on', on);
