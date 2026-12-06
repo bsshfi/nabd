@@ -455,11 +455,34 @@ class _ShellState extends State<Shell> {
       MeTab(onSwitch: _switch),
       SettingsTab(onSwitch: _switch),
     ];
-    return Scaffold(
+    // زر الرجوع: من أي تبويب يرجّع للرئيسية، ومن الرئيسية يسأل قبل الخروج
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (did, _) async {
+        if (did) return;
+        if (tab != 0) {
+          setState(() => tab = 0);
+          return;
+        }
+        final out = await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: const Text('تطلع من نبض؟', style: TextStyle(fontWeight: FontWeight.w800)),
+            content: const Text('رسائل العائلة توصلك بالإشعارات حتى لو طلعت.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('لا، أبقى')),
+              TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('إيه، اطلع', style: TextStyle(color: C.danger, fontWeight: FontWeight.w700))),
+            ],
+          ),
+        );
+        if (out == true) SystemNavigator.pop();
+      },
+      child: Scaffold(
       extendBody: true,
       backgroundColor: C.bg,
       body: IndexedStack(index: tab, children: pages),
       bottomNavigationBar: _TabBar(tab: tab, onTap: (i) => setState(() => tab = i)),
+    ),
     );
   }
 }
