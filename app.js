@@ -2364,6 +2364,30 @@ var A = (function () {
     return false;
   }
 
+  /* زر الرجوع في أندرويد (لما نبض مضاف للشاشة الرئيسية) — مثل نسخة Google Play:
+     يقفل النافذة المفتوحة، ومن أي صفحة يرجّع للرئيسية، ومن الرئيسية يسأل قبل الخروج */
+  (function backKey() {
+    if (!standalone() || /iPad|iPhone|iPod/.test(navigator.userAgent)) return;
+    var leaving = false;
+    function arm() { try { history.pushState({ nbBack: 1 }, ''); } catch (e) {} }
+    function leave() { leaving = true; closeSheets(); history.go(-2); setTimeout(function () { try { window.close(); } catch (e) {} }, 300); }
+    arm();
+    window.addEventListener('popstate', function () {
+      if (leaving) return;
+      var sh = document.querySelectorAll('.sheet');
+      if (sh.length) { var l = sh[sh.length - 1]; if (!l.dataset.lock) l.remove(); return arm(); }
+      var dx = $('#dx'); if (S.view === 'draw' && dx) { dx.click(); return arm(); }
+      var bk = $('#bk');
+      if (!S.me) { if (bk) { bk.click(); return arm(); } return leave(); }
+      if (S.view !== 'home') { if (S.view === 'chat' || !bk) home(); else bk.click(); return arm(); }
+      arm();
+      var el = sheet('<div class="col center" style="gap:6px"><h2 style="font-size:22px">تطلع من نبض؟</h2><span class="small muted">رسائل العائلة توصلك بالإشعارات حتى لو طلعت.</span></div>' +
+        '<div class="col" style="gap:8px;margin-top:14px"><button class="btn block" id="bStay">لا، أبقى</button><button class="btn line block" id="bLeave" style="color:#D33A3A">إيه، اطلع</button></div>');
+      el.querySelector('#bStay').onclick = function () { el.remove(); };
+      el.querySelector('#bLeave').onclick = leave;
+    });
+  })();
+
   return {
     S: S, $: $, esc: esc, rid: rid, api: api, ic: ic, IC: IC, av: av, nm: nm, fem: fem, live: live, role: role, member: member, toast: toast, sheet: sheet, show: show,
     fmtDate: fmtDate, fmtTime: fmtTime, ago: ago, num: num, plat: plat, isParent: isParent, isOwner: isOwner, isAdmin: isAdmin, kindLabel: kindLabel,
