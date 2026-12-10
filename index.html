@@ -36,7 +36,7 @@
   color-scheme:dark
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{min-height:100%;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 *{touch-action:manipulation}
 .drawwrap,.drawwrap canvas{touch-action:none}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--fb);font-size:16px;line-height:1.5;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -472,7 +472,7 @@ body{color:var(--ink)}
 .sheet .field,.sheet label,.sheet .row{min-width:0;max-width:100%}
 input[type="date"].inp{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;width:100%;line-height:50px;text-align:right}
 input[type="date"].inp::-webkit-date-and-time-value{text-align:right;margin:0}
-html,body{overflow-x:hidden}
+html{overflow-x:hidden;overflow-x:clip}
 
 /* ===== الرسم 3.0 ===== */
 .drawbig{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:24px;text-align:start;background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(255,236,214,.8))!important}
@@ -1055,16 +1055,16 @@ html{background:var(--wtc)!important}
 </div>
 <div id="app" aria-live="polite"></div>
 <noscript>نبض يحتاج JavaScript.</noscript>
-<script src="config.js?v=4.3.2"></script>
-<script src="drive.js?v=4.3.2"></script>
-<script src="core.js?v=4.3.2"></script>
-<script src="chars.js?v=4.3.2"></script>
-<script src="avatars.js?v=4.3.2"></script>
-<script src="app.js?v=4.3.2"></script>
-<script src="draw.js?v=4.3.2"></script>
-<script src="admin.js?v=4.3.2"></script>
-<script src="wamd-stats.js?v=4.3.2" data-app="nabd" defer></script>
-<script src="wamd-cfg.js?v=4.3.2" data-app="nabd" defer></script>
+<script src="config.js?v=4.3.3"></script>
+<script src="drive.js?v=4.3.3"></script>
+<script src="core.js?v=4.3.3"></script>
+<script src="chars.js?v=4.3.3"></script>
+<script src="avatars.js?v=4.3.3"></script>
+<script src="app.js?v=4.3.3"></script>
+<script src="draw.js?v=4.3.3"></script>
+<script src="admin.js?v=4.3.3"></script>
+<script src="wamd-stats.js?v=4.3.3" data-app="nabd" defer></script>
+<script src="wamd-cfg.js?v=4.3.3" data-app="nabd" defer></script>
 <!-- WAMD-TC --><script>/* WAMD ARC: لون شريط الساعة (theme-color) = لون أعلى التطبيق، ويتبع الفاتح والداكن */
 (function(){var busy=0;function c(){return (getComputedStyle(document.body||document.documentElement).getPropertyValue('--wtc')||'').trim()}
 function f(){var v=c();if(!v||busy)return;busy=1;document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){if(m.getAttribute('content')!==v)m.setAttribute('content',v)});busy=0}
