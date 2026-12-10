@@ -1242,17 +1242,36 @@ var A = (function () {
       '<span class="tiny muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (chat === 'g' ? live().map(nm).map(esc).join('، ') : kindLabel(member(o) || {})) + '</span></span>' +
       '<button class="icb flat" id="wpB" aria-label="خلفية المحادثة" style="font-size:20px">🎨</button>' +
       (canNudge ? '<button class="btn sm orange" id="nudgeB" aria-label="أرسل نبضة لـ' + esc(nm(o)) + '">' + ic('pulse') + ' نبضة</button>' : '') + '</div>' +
-      '<div class="msgs" id="msgs"></div><div class="compose" id="comp"></div></section>';
+      '<div class="fday" id="fday"></div><div class="msgs" id="msgs"></div><div class="compose" id="comp"></div></section>';
     fastTap($('#bk'), function () { if (S.view === 'chat') home(); });
     $('#wpB').onclick = function () { wallSheet(chat); };
     if (canNudge) $('#nudgeB').onclick = function () { sendNudge(o); };
     composer();
+    floatDay();
     renderMsgs(true);
     if (mode === 'voice') setTimeout(startRec, 300);
     else if (mode === 'text') setTimeout(function () { $('#txt') && $('#txt').focus(); }, 300);
     else if (mode === 'photo') setTimeout(pickPhoto, 300);
     else if (mode === 'draw') drawScreen();
   }
+  /* 📅 التاريخ العائم: وقت التمرير يظهر تاريخ أعلى رسالة ظاهرة (مثل واتساب)، ويختفي بعد ثانية ونص */
+  function floatDay() {
+    var box = $('#msgs'), fd = $('#fday'), t = 0;
+    if (!box || !fd) return;
+    var place = function () { fd.style.top = (box.offsetTop + 8) + 'px'; };
+    box.addEventListener('scroll', function () {
+      place();
+      var days = box.querySelectorAll('.day'), cur = null, top = box.scrollTop + 6;
+      for (var i = 0; i < days.length; i++) { if (days[i].offsetTop - box.offsetTop <= top) cur = days[i]; else break; }
+      if (!cur) { fd.classList.remove('on'); return; }
+      fd.textContent = cur.textContent;
+      // التاريخ الأصلي ظاهر فوق؟ ما نكرره
+      var vis = cur.offsetTop - box.offsetTop - box.scrollTop;
+      fd.classList.toggle('on', !(vis > -4 && vis < 40));
+      clearTimeout(t); t = setTimeout(function () { fd.classList.remove('on'); }, 1500);
+    }, { passive: true });
+  }
+
   /* خلفية لكل محادثة (لكل شخص على جهازه) */
   var WALLS = [['dots', 'نقاط'], ['hearts', 'قلوب'], ['stars', 'نجوم'], ['clouds', 'غيوم'], ['flowers', 'ورود'], ['plain', 'سادة']];
   function wallOf(chat) { try { return localStorage.getItem('nabd-wp:' + S.me + ':' + chat) || 'dots'; } catch (e) { return 'dots'; } }
@@ -1407,12 +1426,16 @@ var A = (function () {
       $('#sc', sh).onclick = function () { sh.remove(); api('/sched/cancel', { id: m.id }).then(function () { return NB.msgs.del(m.id); }).then(function () { toast('انلغت ✓'); renderMsgs(); }).catch(netErr); };
       return;
     }
-    if (m.out) return;
+    var canCopy = m.k === 'text' && !!m.text && !m.lv;
+    if (m.out && !canCopy && !canForward(m)) return;
     var old = document.querySelector('.reactbar'); if (old) old.remove();
     var mine = (m.re || {})[S.me];
     var bar = document.createElement('div'); bar.className = 'reactbar';
-    bar.innerHTML = REACTS.map(function (e) { return '<button data-r="' + e + '"' + (mine === e ? ' class="on"' : '') + '>' + e + '</button>'; }).join('') +
-      (canForward(m) ? '<i class="rbsep"></i><button class="rbfw" data-fw="1" aria-label="إعادة إرسال">' + FWIC + '</button>' : '');
+    var tools = (canCopy ? '<button class="rbfw rbcp" data-cp="1" aria-label="نسخ">' + CPIC + '</button>' : '') +
+      (canForward(m) ? '<button class="rbfw" data-fw="1" aria-label="إعادة إرسال">' + FWIC + '</button>' : '');
+    // رسائلي: نسخ وإعادة إرسال بس، ورسائلهم: التفاعلات بعد
+    bar.innerHTML = (m.out ? '' : REACTS.map(function (e) { return '<button data-r="' + e + '"' + (mine === e ? ' class="on"' : '') + '>' + e + '</button>'; }).join('')) +
+      (tools ? (m.out ? '' : '<i class="rbsep"></i>') + tools : '');
     document.body.appendChild(bar);
     var r = anchor.getBoundingClientRect(), bw = bar.offsetWidth;
     bar.style.top = Math.max(8, r.top - 62) + 'px';
@@ -1422,7 +1445,9 @@ var A = (function () {
     setTimeout(function () { document.addEventListener('pointerdown', outside, true); }, 50);
     bar.querySelectorAll('[data-r]').forEach(function (b) { b.onclick = function () { close(); sendReact(m, b.dataset.r === mine ? '' : b.dataset.r); }; });
     var fb = bar.querySelector('[data-fw]'); if (fb) fb.onclick = function () { close(); forwardSheet(m); };
+    var cb = bar.querySelector('[data-cp]'); if (cb) cb.onclick = function () { close(); copy(m.text); };
   }
+  var CPIC = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></svg>';
 
   /* ----- ↪️ إعادة إرسال (Forward): رسالة أو صوت أو صورة أو رسمة لمحادثة ثانية (أو أكثر) ----- */
   var FWIC = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6 4 12l6 6"/><path d="M4 12h11a5 5 0 0 1 5 5v1"/></svg>';
