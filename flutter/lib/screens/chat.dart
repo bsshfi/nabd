@@ -42,6 +42,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   String get chat => widget.chat;
   List<Map<String, dynamic>> ms = [];
   final _scroll = ScrollController();
+  // 📅 التاريخ العائم فوق المحادثة وقت التمرير (مثل واتساب)
+  final _itemKeys = <String, GlobalKey>{};
+  final _listKey = GlobalKey();
+  String? _floatDay;
+  bool _floatOn = false;
+  Timer? _floatT;
   final _txt = TextEditingController();
   final _focus = FocusNode();
   bool typing = false;
@@ -103,6 +109,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _floatT?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     s.removeListener(_load);
     if (s.openChatId == chat) s.openChatId = null;
@@ -398,7 +405,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             painter: WallPainter(wallOf(chat), wallColor(chat)),
             child: ms.isEmpty
                 ? const Center(child: Text('ابدأوا السوالف 👋', style: TextStyle(color: C.muted, fontSize: 16)))
-                : ListView.builder(
+                : NotificationListener<ScrollNotification>(
+                  onNotification: (n) {
+                    if (n is ScrollUpdateNotification) _onScrollDay();
+                    return false;
+                  },
+                  child: Stack(key: _listKey, children: [
+                  ListView.builder(
                     controller: _scroll,
                     padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
                     itemCount: ms.length,
@@ -406,7 +419,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                       final m = ms[i];
                       final day = fmtDay((m['t'] as num).toInt());
                       final showDay = i == 0 || fmtDay((ms[i - 1]['t'] as num).toInt()) != day;
-                      return Column(children: [
+                      return Column(key: _itemKeys.putIfAbsent('${m['id'] ?? i}', () => GlobalKey()), children: [
                         if (showDay)
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 10),
@@ -420,11 +433,65 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                       ]);
                     },
                   ),
+                  // التاريخ العائم
+                  Positioned(
+                    top: 8,
+                    left: 0,
+                    right: 0,
+                    child: IgnorePointer(
+                      child: Center(
+                        child: AnimatedOpacity(
+                          opacity: _floatOn && _floatDay != null ? 1 : 0,
+                          duration: const Duration(milliseconds: 220),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(99),
+                              border: Border.all(color: C.line),
+                              boxShadow: const [BoxShadow(color: Color(0x1A3C2A78), blurRadius: 10, offset: Offset(0, 3))],
+                            ),
+                            child: Text(_floatDay ?? '', style: const TextStyle(fontSize: 12.5, color: C.muted, fontWeight: FontWeight.w600)),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ]),
+                ),
           ),
         ),
         _composer(),
       ]),
     );
+  }
+
+  /// يحدد تاريخ أعلى رسالة ظاهرة، ويظهره فوق المحادثة، ويختفي بعد ثانية ونص من وقف التمرير
+  void _onScrollDay() {
+    final lb = _listKey.currentContext?.findRenderObject() as RenderBox?;
+    if (lb == null || !lb.attached) return;
+    final top = lb.localToGlobal(Offset.zero).dy + 6;
+    String? day;
+    double best = -1e9;
+    for (var i = 0; i < ms.length; i++) {
+      final k = _itemKeys['${ms[i]['id'] ?? i}'];
+      final ro = k?.currentContext?.findRenderObject() as RenderBox?;
+      if (ro == null || !ro.attached) continue;
+      final y = ro.localToGlobal(Offset.zero).dy;
+      if (y <= top && y > best) {
+        best = y;
+        day = fmtDay((ms[i]['t'] as num).toInt());
+      }
+    }
+    if (day == null) return;
+    if (day != _floatDay || !_floatOn) setState(() {
+      _floatDay = day;
+      _floatOn = true;
+    });
+    _floatT?.cancel();
+    _floatT = Timer(const Duration(milliseconds: 1500), () {
+      if (mounted) setState(() => _floatOn = false);
+    });
   }
 
   Widget _circleBtn(Widget child, VoidCallback onTap) => Material(
