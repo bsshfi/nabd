@@ -2398,7 +2398,9 @@ var A = (function () {
     function heal() {
       var a = document.activeElement;
       if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT')) return;
-      if (maxVH - window.innerHeight <= 4) return;
+      // قصيرة عن أعلى ارتفاع شفناه، أو أقصر من الشاشة نفسها (الآيفون أحياناً يفتح التطبيق من البداية بشاشة ناقصة)
+      var full = Math.max(maxVH, (screen.height || 0));
+      if (full - window.innerHeight <= 4) return;
       var el = document.querySelector('section.chat') || document.querySelector('#app');
       if (!el) return;
       var box = $('#msgs'), st = box ? box.scrollTop : 0;
@@ -2413,6 +2415,7 @@ var A = (function () {
     });
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') setTimeout(heal, 300); });
     window.addEventListener('pageshow', function () { setTimeout(heal, 300); });
+    setTimeout(heal, 400); setTimeout(heal, 1500);
   })();
 
   /* زر الرجوع في أندرويد (لما نبض مضاف للشاشة الرئيسية) — مثل نسخة Google Play:
