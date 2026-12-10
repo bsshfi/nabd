@@ -1,6 +1,7 @@
-/* إحصائيات ومض آرك — عدّاد استخدام مجهول، ملف مشترك بين التطبيقات والموقع (الإصدار 2).
+/* إحصائيات ومض آرك — عدّاد استخدام مجهول، ملف مشترك بين التطبيقات والموقع (الإصدار 3).
    يرسل فقط: اسم التطبيق، معرّف عشوائي يولّده الجهاز، نوع النسخة (متصفح أو مضاف للشاشة الرئيسية)،
    نوع الجهاز وإصدار نظامه، رقم إصدار التطبيق، اللغة، وهل التطبيق مفتوح الآن.
+   وإذا صار خطأ برمجي يرسل نصّه ومكانه في الكود (بدون أي بيانات من المستخدم) عشان نصلحه.
    لا أسماء ولا موقع جغرافي ولا كوكيز. الاستخدام: <script src="wamd-stats.js" data-app="nabd" defer></script> */
 (function () {
   'use strict';
@@ -60,4 +61,21 @@
     startBeats();
   });
   addEventListener('pagehide', leave);
+
+  /* الأخطاء: نص الخطأ والملف والسطر فقط، بحد أعلى ١٠ في كل فتحة، ونفس الخطأ مرة وحدة */
+  var ERR = API.replace(/\/hit$/, '/err'), sentErr = {}, nErr = 0;
+  function report(msg, src, line, stack) {
+    msg = String(msg || '').slice(0, 300);
+    if (!msg || nErr >= 10 || /^Script error\.?$/i.test(msg) || /extension:\/\//.test(src || '')) return;
+    var k = msg + '|' + src + '|' + line; if (sentErr[k]) return; sentErr[k] = 1; nErr++;
+    var b = JSON.stringify({ app: APP, dev: dev, msg: msg, src: String(src || '').slice(0, 200), line: line || 0, stack: String(stack || '').slice(0, 1200), ver: ver, ch: ch, plat: plat, first: 1 });
+    try { fetch(ERR, { method: 'POST', body: b, keepalive: true, mode: 'cors', credentials: 'omit', headers: { 'Content-Type': 'text/plain' } }).catch(function () {}); } catch (e) {}
+  }
+  addEventListener('error', function (e) { if (e && e.message) report(e.message, e.filename, e.lineno, e.error && e.error.stack); });
+  addEventListener('unhandledrejection', function (e) {
+    var r = e && e.reason; if (!r) return;
+    var msg = r.message ? (r.name ? r.name + ': ' : '') + r.message : String(r);
+    if (/AbortError|NetworkError|Failed to fetch|Load failed/i.test(msg)) return;   // انقطاع النت مو خطأ في الكود
+    report(msg, '', 0, r.stack);
+  });
 })();
