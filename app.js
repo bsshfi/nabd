@@ -2389,6 +2389,32 @@ var A = (function () {
     return false;
   }
 
+  /* 📱 آيفون (التطبيق المضاف للشاشة الرئيسية): بعد ما ينفتح الكيبورد ويتسكّر، iOS يصغّر ارتفاع الشاشة ويخليه صغير
+     فيطلع فراغ تحت خانة الكتابة. الحل: بعد ما يتسكّر الكيبورد نجبر المتصفح يعيد قياس الشاشة (نخفي الصفحة ونرجعها في نفس اللحظة) */
+  (function iosGap() {
+    if (!/iPad|iPhone|iPod/.test(navigator.userAgent) || !standalone()) return;
+    var maxVH = window.innerHeight;
+    window.addEventListener('resize', function () { maxVH = Math.max(maxVH, window.innerHeight); });
+    function heal() {
+      var a = document.activeElement;
+      if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT')) return;
+      if (maxVH - window.innerHeight <= 4) return;
+      var el = document.querySelector('section.chat') || document.querySelector('#app');
+      if (!el) return;
+      var box = $('#msgs'), st = box ? box.scrollTop : 0;
+      el.style.display = 'none';
+      void el.offsetHeight;
+      el.style.display = '';
+      if (box) box.scrollTop = st;
+    }
+    document.addEventListener('focusout', function (e) {
+      var t = e.target; if (!t || (t.tagName !== 'TEXTAREA' && t.tagName !== 'INPUT')) return;
+      setTimeout(heal, 140); setTimeout(heal, 600);
+    });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') setTimeout(heal, 300); });
+    window.addEventListener('pageshow', function () { setTimeout(heal, 300); });
+  })();
+
   /* زر الرجوع في أندرويد (لما نبض مضاف للشاشة الرئيسية) — مثل نسخة Google Play:
      يقفل النافذة المفتوحة، ومن أي صفحة يرجّع للرئيسية، ومن الرئيسية يسأل قبل الخروج */
   (function backKey() {
