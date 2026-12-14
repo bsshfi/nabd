@@ -857,7 +857,7 @@ function b64uDec(str) { const s = atob(str.replace(/-/g, '+').replace(/_/g, '/')
 /* ---------- إحصائيات ومض آرك (لكل التطبيقات) ----------
    تقرأ وتكتب جداول الإحصائيات في قاعدة falaq (الربط STATS)، وهي نفس الجداول اللي يكتب فيها push-wamdarc.
    - POST /wamd/hit        عدّاد مجهول من التطبيقات (نَبْض يرسل هنا)
-   - GET  /wamd/analytics  لوحة الإدارة (يحتاج مفتاح الإدارة) ?days=7|30|90 */
+   - GET  /wamd/analytics  لوحة الإدارة (يحتاج مفتاح الإدارة) ?days=7|30|90|0 (0 = منذ البداية) */
 const W_APPS = /^[a-z]{2,16}$/;
 const W_ONLINE = 150e3;
 const W_DAY = 864e5;
@@ -887,8 +887,13 @@ async function wamdHit(env, b) {
 }
 async function wamdAnalytics(env, days) {
   await wInit(env);
-  const R = [7, 30, 90].includes(days) ? days : 30;
   const now = Date.now(), today = wDay(now), d = (n) => wDay(now - n * W_DAY);
+  // 0 = منذ بداية الإحصائيات (أول يوم مسجّل)
+  let R = [7, 30, 90].includes(days) ? days : 30, all = false;
+  if (days === 0) {
+    const f = await env.STATS.prepare('SELECT MIN(day) d FROM days').first().catch(() => null);
+    R = f && f.d ? Math.max(1, Math.round((Date.parse(today) - Date.parse(f.d)) / W_DAY) + 1) : 30; all = true;
+  }
   const from = d(R - 1), prevFrom = d(2 * R - 1), prevTo = d(R);
   const q = (sql, ...a) => env.STATS.prepare(sql).bind(...a).all().then((r) => r.results || []).catch(() => []);
   const startToday = Date.parse(today + 'T00:00:00+03:00');
@@ -903,13 +908,13 @@ async function wamdAnalytics(env, days) {
     q('SELECT day, app, COUNT(*) n, SUM(opens) opens FROM days WHERE day >= ? GROUP BY day, app ORDER BY day', from),
     q('SELECT app, first FROM devices WHERE first >= ?', now - R * W_DAY),
     q('SELECT path, SUM(n) n FROM pages WHERE day >= ? GROUP BY path ORDER BY n DESC LIMIT 15', from),
-    q('SELECT app, plat, inst, ver, lang, first, last, opens FROM devices ORDER BY last DESC LIMIT 60'),
+    q('SELECT app, plat, inst, ver, lang, first, last, opens FROM devices ORDER BY last DESC LIMIT ' + (all ? 300 : 60)),
     q('SELECT app, COUNT(*) n FROM subs GROUP BY app'),
     q("SELECT app, CAST(strftime('%w', day) AS INTEGER) w, COUNT(*) n FROM days WHERE day >= ? GROUP BY app, w", from)
   ]);
   const newByDay = {};
   fresh.forEach((r) => { const k = wDay(r.first) + '|' + r.app; newByDay[k] = (newByDay[k] || 0) + 1; });
-  return { now, today, days: R, from, online_ms: W_ONLINE, totals, active, prev, ret, plat, ver, langs, series, newByDay, pages, recent, subs, dow };
+  return { now, today, days: R, all, from, online_ms: W_ONLINE, totals, active, prev, ret, plat, ver, langs, series, newByDay, pages, recent, subs, dow };
 }
 
 /* ---------- سجل الرسائل الكامل والنسخة الاحتياطية (لوحة الإدارة) ----------
