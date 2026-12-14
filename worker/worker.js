@@ -944,18 +944,22 @@ async function wamdLog(env, before, limit) {
 }
 async function wamdBackup(env) {
   const all = (db, sql) => db ? db.prepare(sql).all().then((r) => r.results || []).catch(() => []) : Promise.resolve([]);
-  const [devices, days, pages, pushMsgs, sirajMsgs, nabdMsgs, nabdDaily] = await Promise.all([
+  const [devices, days, pages, hours, inbox, errs, pushMsgs, sirajMsgs, nabdMsgs, nabdDaily] = await Promise.all([
     all(env.STATS, 'SELECT * FROM devices'),
     all(env.STATS, 'SELECT * FROM days ORDER BY day'),
     all(env.STATS, 'SELECT * FROM pages ORDER BY day'),
+    all(env.STATS, 'SELECT * FROM hours ORDER BY h'),
+    all(env.STATS, 'SELECT * FROM inbox ORDER BY created'),
+    all(env.STATS, 'SELECT * FROM errs ORDER BY first'),
     all(env.STATS, 'SELECT created, apps, body, total FROM messages ORDER BY created'),
     all(env.SIRAJDB, 'SELECT created, title, body, total FROM messages ORDER BY created'),
     all(env.DB, 'SELECT created, title, body, total FROM bcast ORDER BY created'),
     all(env.DB, 'SELECT day, k, n FROM daily ORDER BY day')
   ]);
   return {
-    kind: 'wamdarc-admin-backup', version: 1, created: Date.now(),
-    stats: { devices, days, pages },
+    kind: 'wamdarc-admin-backup', version: 2, created: Date.now(),
+    stats: { devices, days, pages, hours },
+    inbox, errs,
     messages: { push: pushMsgs, siraj: sirajMsgs, nabd: nabdMsgs },
     nabd: { daily: nabdDaily }
   };
