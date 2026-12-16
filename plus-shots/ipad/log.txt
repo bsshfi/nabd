@@ -1,0 +1,134 @@
+2026-12-16 20:19:37.421 Df Runner[33220:1848f] [com.apple.BoardServices:XPCErrors] [C:1] Alloc com.apple.frontboard.systemappservices
+2026-12-16 20:19:37.463 Df Runner[33220:1847a] [com.apple.FileURL:default] kExcludedFromBackupXattrName set on path: /Users/runner/Library/Developer/CoreSimulator/Devices/841ABD24-B6C9-421B-A1DA-AF75DFD7C874/data/Containers/Data/Application/F932EE00-6A03-4FA0-AB27-BE3614D2C7FC/Library/Caches//flutter_callback_cache.json
+2026-12-16 20:19:37.497 Df Runner[33220:1847a] [com.apple.BoardServices:XPCErrors] [C:2] Alloc com.apple.backboard.hid-services.xpc
+2026-12-16 20:19:37.519 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:19:37.681 Df Runner[33220:1847a] (Flutter) [IMPORTANT:flutter/shell/platform/darwin/graphics/FlutterDarwinContextMetalImpeller.mm(45)] Using the Impeller rendering backend (Metal).
+2026-12-16 20:19:37.948 Df Runner[33220:184a4] (Flutter) flutter: The Dart VM service is listening on http://127.0.0.1:54183/6Fktu2mdcUw=/
+2026-12-16 20:19:38.463 Df Runner[33220:1847a] (Flutter) Plugin FLTGoogleSignInPlugin uses deprecated application lifecycle events. Please contact plugin maintainers and request UIScene lifecycle support. This will be required in a future version of Flutter. See https://docs.flutter.dev/release/breaking-changes/uiscenedelegate#migration-guide-for-flutter-plugins
+2026-12-16 20:19:38.516 Df Runner[33220:1848e] [com.apple.BoardServices:XPCErrors] [C:3] Alloc com.apple.PointerUI.pointeruid.service
+2026-12-16 20:19:39.417 Df Runner[33220:1847a] [com.apple.UIKit:PointerLockState] preferredPointerLockStatus updated: scene: <UIWindowScene: 0x101fdc200; role: UIWindowSceneSessionRoleApplication; persistentIdentifier: DFDFF909-5639-46A5-ADEA-7207B448A25D; activationState: UISceneActivationStateUnattached>; viewController: <FlutterViewController: 0x101e0c600>; preferredPointerLockStatus: _UIPointerLockStatusUnlocked
+2026-12-16 20:19:40.228 E  Runner[33220:18494] (StoreKit) <SKPaymentQueue: 0x101e69b10>: Error in remote proxy while checking server queue: Error Domain=SKInternalErrorDomain Code=12 "(null)" UserInfo={storefront-country-code=USA, client-environment-type=Sandbox}
+2026-12-16 20:19:40.229 E  Runner[33220:18491] (StoreKit) <SKPaymentQueue: 0x101e69b10>: Error in remote proxy while checking server queue: Error Domain=SKInternalErrorDomain Code=12 "(null)" UserInfo={storefront-country-code=USA, client-environment-type=Sandbox}
+2026-12-16 20:19:41.290 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:19:41.309 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x101e56680>. No additional info available.
+2026-12-16 20:19:43.247 E  Runner[33220:1847a] [com.apple.WebKit:ResourceLoadStatistics] Failed to request known fingerprinting scripts from WebPrivacy: Error Domain=WebPrivacyErrorDomain Code=1001 "List data not found" UserInfo={NSLocalizedDescription=List data not found}
+2026-12-16 20:19:47.322 Df Runner[33220:18557] [com.apple.xpc:connection] [0x106b23700] Re-initialization successful; calling out to event handler with XPC_ERROR_CONNECTION_INTERRUPTED
+2026-12-16 20:19:50.686 Df Runner[33220:18557] [com.apple.AppSSO:SOClient] configurationWithCompletion: success = YES, error = (null)
+2026-12-16 20:19:58.603 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT home
+2026-12-16 20:20:02.033 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:20:02.249 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x12b61a680>. No additional info available.
+2026-12-16 20:20:05.654 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT plus-buy
+2026-12-16 20:20:09.222 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:20:09.748 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:20:09.751 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x15dc8b800>. No additional info available.
+2026-12-16 20:20:13.668 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT plus-offer
+2026-12-16 20:20:17.394 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:20:17.792 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:20:17.806 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x15dc89180>. No additional info available.
+2026-12-16 20:20:21.711 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT settings
+2026-12-16 20:20:29.930 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT plus-kid
+2026-12-16 20:20:33.225 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:20:33.307 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x101e54700>. No additional info available.
+2026-12-16 20:20:36.977 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT home-plus
+2026-12-16 20:20:40.095 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:20:40.102 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x129328000>. No additional info available.
+2026-12-16 20:20:43.993 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT plus-on
+2026-12-16 20:20:47.555 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:20:48.397 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:20:48.398 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:20:48.408 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x15dc88700>. No additional info available.
+2026-12-16 20:20:52.006 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT chat-sahra
+2026-12-16 20:20:55.132 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:20:55.138 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x129328380>. No additional info available.
+2026-12-16 20:20:59.015 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT walls
+2026-12-16 20:21:02.269 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:21:02.270 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:21:03.323 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT fx-eid
+2026-12-16 20:21:09.149 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:21:09.196 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x101e54a80>. No additional info available.
+2026-12-16 20:21:09.466 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:21:12.335 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT chat-rawda
+2026-12-16 20:21:16.341 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT fx-confetti
+2026-12-16 20:21:21.466 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:21:21.467 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:21:21.474 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x101e57100>. No additional info available.
+2026-12-16 20:21:25.350 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT chat-ramadan
+2026-12-16 20:21:28.910 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:21:29.433 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:21:29.449 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x12b619c00>. No additional info available.
+2026-12-16 20:21:33.363 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT style
+2026-12-16 20:21:36.419 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:21:36.439 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x129053480>. No additional info available.
+2026-12-16 20:21:40.367 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT frames
+2026-12-16 20:21:43.451 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:21:43.503 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x12932a680>. No additional info available.
+2026-12-16 20:21:47.386 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT lock
+2026-12-16 20:21:50.540 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:21:50.540 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:21:50.553 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x129050a80>. No additional info available.
+2026-12-16 20:21:54.397 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT book
+2026-12-16 20:21:57.945 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:21:58.474 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:21:58.482 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x15dc89f80>. No additional info available.
+2026-12-16 20:22:02.408 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT week
+2026-12-16 20:22:05.969 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:22:06.612 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:22:06.613 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:22:06.626 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x129329880>. No additional info available.
+2026-12-16 20:22:10.421 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT draw-page
+2026-12-16 20:22:13.972 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:22:14.634 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:22:14.635 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:22:14.644 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x129329c00>. No additional info available.
+2026-12-16 20:22:18.432 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT draw-trace
+2026-12-16 20:22:21.986 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:22:22.698 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:22:22.699 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:22:22.706 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x12b61a680>. No additional info available.
+2026-12-16 20:22:22.753 Df Runner[33220:1847a] [com.apple.coremedia:] <<<< AVPlayer >>>> -[AVPlayer _runOnIvarAccessQueueOperationThatMayChangeCurrentItemWithPreflightBlock:modificationBlock:error:]_block_invoke_2: currentItem KVO: P/RK will willChange AVPlayer.currentItem
+2026-12-16 20:22:22.753 Df Runner[33220:1847a] [com.apple.coremedia:] <<<< AVPlayer >>>> -[AVPlayer _runOnIvarAccessQueueOperationThatMayChangeCurrentItemWithPreflightBlock:modificationBlock:error:]_block_invoke: currentItem KVO: P/RK did willChange AVPlayer.currentItem
+2026-12-16 20:22:22.753 Df Runner[33220:1847a] [com.apple.coremedia:] <<<< AVPlayer >>>> -[AVPlayer _runOnIvarAccessQueueOperationThatMayChangeCurrentItemWithPreflightBlock:modificationBlock:error:]_block_invoke: P/RK setting timeControlStatus=0, reasonForWaitingToPlay=(null)
+2026-12-16 20:22:22.753 Df Runner[33220:1847a] [com.apple.coremedia:] <<<< AVPlayer >>>> -[AVPlayer _runOnIvarAccessQueueOperationThatMayChangeCurrentItemWithPreflightBlock:modificationBlock:error:]_block_invoke: currentItem KVO: P/RK will didChange AVPlayer.currentItem
+2026-12-16 20:22:22.754 Df Runner[33220:1847a] [com.apple.coremedia:] <<<< AVPlayer >>>> -[AVPlayer _runOnIvarAccessQueueOperationThatMayChangeCurrentItemWithPreflightBlock:modificationBlock:error:]_block_invoke: currentItem KVO: P/RK did didChange AVPlayer.currentItem
+2026-12-16 20:22:23.818 Df Runner[33220:1cc4b] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> itemfig_BossSeekDidComplete: <0x12b7cde00|I/ZXC.01> posting SeekDidComplete (seekID 1, seekError 0)
+2026-12-16 20:22:23.820 Df Runner[33220:1847a] [com.apple.coremedia:] <<<< AVPlayer >>>> -[AVPlayer _runOnIvarAccessQueueOperationThatMayChangeCurrentItemWithPreflightBlock:modificationBlock:error:]_block_invoke_2: currentItem KVO: P/RK will willChange AVPlayer.currentItem
+2026-12-16 20:22:23.820 Df Runner[33220:1847a] [com.apple.coremedia:] <<<< AVPlayer >>>> -[AVPlayer _runOnIvarAccessQueueOperationThatMayChangeCurrentItemWithPreflightBlock:modificationBlock:error:]_block_invoke: currentItem KVO: P/RK did willChange AVPlayer.currentItem
+2026-12-16 20:22:23.821 Df Runner[33220:1847a] [com.apple.coremedia:] <<<< AVPlayer >>>> -[AVPlayer _runOnIvarAccessQueueOperationThatMayChangeCurrentItemWithPreflightBlock:modificationBlock:error:]_block_invoke: P/RK setting timeControlStatus=0, reasonForWaitingToPlay=(null)
+2026-12-16 20:22:23.821 Df Runner[33220:1847a] [com.apple.coremedia:] <<<< AVPlayer >>>> -[AVPlayer _runOnIvarAccessQueueOperationThatMayChangeCurrentItemWithPreflightBlock:modificationBlock:error:]_block_invoke: currentItem KVO: P/RK will didChange AVPlayer.currentItem
+2026-12-16 20:22:23.821 Df Runner[33220:1847a] [com.apple.coremedia:] <<<< AVPlayer >>>> -[AVPlayer _runOnIvarAccessQueueOperationThatMayChangeCurrentItemWithPreflightBlock:modificationBlock:error:]_block_invoke: currentItem KVO: P/RK did didChange AVPlayer.currentItem
+2026-12-16 20:22:26.441 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT draw-lesson
+2026-12-16 20:22:29.973 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:22:30.505 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:22:30.508 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x16082e680>. No additional info available.
+2026-12-16 20:22:34.452 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT tab1
+2026-12-16 20:22:37.504 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:22:41.458 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT tab2
+2026-12-16 20:22:44.501 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:22:44.507 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x162ed6d80>. No additional info available.
+2026-12-16 20:22:48.463 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT tab3
+2026-12-16 20:22:51.509 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:22:55.473 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT tab4
+2026-12-16 20:22:58.555 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:22:58.589 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x101e56680>. No additional info available.
+2026-12-16 20:23:02.483 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT backup
+2026-12-16 20:23:06.038 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:23:07.668 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:23:07.669 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:23:07.692 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x162ed6300>. No additional info available.
+2026-12-16 20:23:11.519 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT portrait
+2026-12-16 20:23:14.638 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:23:14.649 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x12b618e00>. No additional info available.
+2026-12-16 20:23:18.527 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT group
+2026-12-16 20:23:21.632 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:23:21.639 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x101e54700>. No additional info available.
+2026-12-16 20:23:25.538 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT buy
+2026-12-16 20:23:29.091 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:23:29.611 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:23:29.615 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x162ed5f80>. No additional info available.
+2026-12-16 20:23:33.565 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT tasks
+2026-12-16 20:23:37.120 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:23:37.605 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:23:37.617 Df Runner[33220:1847a] [com.apple.UIKit:UIFocus] Deferring focus update to item <FlutterSemanticsObject: 0x101e56d80>. No additional info available.
+2026-12-16 20:23:41.578 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT rewards
+2026-12-16 20:23:45.137 E  Runner[33220:1847a] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-16 20:23:45.588 Df Runner[33220:1847a] (Flutter) flutter: NABDSHOT done
