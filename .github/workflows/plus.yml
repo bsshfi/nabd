@@ -28,7 +28,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: { channel: stable, cache: true }
       - uses: actions/cache@v4
-        with: { path: "~/.gradle/caches\n~/.gradle/wrapper\n/usr/local/lib/android/sdk/ndk", key: nabd-gradle-1 }
+        with: { path: "~/.gradle/caches\n~/.gradle/wrapper", key: nabd-gradle-2 }
       - name: تجهيز
         run: |
           python3 tool/prep.py
