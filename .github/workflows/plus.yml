@@ -5,13 +5,14 @@ name: Nabd Plus (test)
 on:
   push:
     branches: [plus]
+    paths-ignore: ['plus-shots/**']
   workflow_dispatch:
 
 concurrency:
   group: plus-${{ github.sha }}
 
 permissions:
-  contents: read
+  contents: write   # لحفظ اللقطات في مجلد plus-shots على فرع plus نفسه فقط
 
 env:
   VER: 6.0.0
@@ -63,6 +64,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: shots-android, path: flutter/shots, retention-days: 14 }
+      - name: حفظ اللقطات
+        if: always()
+        run: bash tool/save_shots.sh android
 
   ios:
     runs-on: macos-latest
@@ -110,3 +114,6 @@ jobs:
           flutter pub get
           flutter build ios --release --no-codesign --build-number=$((600 + GITHUB_RUN_NUMBER)) --build-name=$VER
           ls build/ios/iphoneos/Runner.app/PlugIns
+      - name: حفظ اللقطات
+        if: always()
+        run: bash tool/save_shots.sh ios
