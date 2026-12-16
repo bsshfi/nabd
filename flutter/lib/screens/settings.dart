@@ -378,6 +378,7 @@ class _SettingsState extends State<SettingsTab> with WidgetsBindingObserver {
 
   /// حذف العائلة من السيرفر وكل الأجهزة (شرط أبل وقوقل): المؤسس وبرمزه
   Future<void> _deleteFamily(BuildContext context) async {
+    final s = S.I;
     if (!await confirmDlg(context, 'تحذف العائلة كلها؟ بتنمسح الأسماء والمحادثات والصور من كل الأجهزة ومن عندنا، وما نقدر نرجّعها.${Plus.on ? ' ونبض بلس يرجع لك من «استرجاع الشراء» لو سويت عائلة جديدة.' : ''}', ok: 'كمّل', danger: true)) return;
     if (!context.mounted) return;
     showPin(context, title: 'رمزك السري', sub: 'آخر خطوة لحذف العائلة نهائياً', who: s.me, onDone: (p, _) async {
