@@ -62,5 +62,5 @@ if STORE:
 # الأيقونات للآيفون
 y = os.path.join(T, '..', 'pubspec.yaml')
 s = open(y, encoding='utf-8').read()
-open(y, 'w', encoding='utf-8').write(s.replace('  android: true\n  ios: false\n', '  android: true\n  ios: true\n  remove_alpha_ios: true\n'))
+open(y, 'w', encoding='utf-8').write(s.replace('  android: true\n  ios: false\n', '  android: false\n  ios: true\n  remove_alpha_ios: true\n'))
 print('✓ ios patched', 'store' if STORE else 'trial')
