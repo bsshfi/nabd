@@ -39,7 +39,8 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: نسخة التجربة APK
         run: |
-          flutter build apk --release --build-number=$((600 + GITHUB_RUN_NUMBER)) --build-name=$VER
+          B="flutter build apk --release --build-number=$((600 + GITHUB_RUN_NUMBER)) --build-name=$VER"
+          $B || { sleep 20; $B; }   # تحميل أدوات أندرويد يتقطع أحياناً
           cp build/app/outputs/flutter-apk/app-release.apk nabd-plus-test.apk
       - uses: actions/upload-artifact@v4
         with: { name: nabd-plus-apk, path: flutter/nabd-plus-test.apk, retention-days: 14 }
