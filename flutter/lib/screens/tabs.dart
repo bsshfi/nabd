@@ -2,14 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:package_info_plus/package_info_plus.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api.dart';
-import '../core/config.dart';
-import '../core/remote.dart';
 import '../core/state.dart';
 import '../core/store.dart';
 import '../plus/book.dart';
@@ -18,8 +12,6 @@ import '../plus/style.dart' show PlusTag;
 import '../theme.dart';
 import '../widgets/av.dart';
 import '../widgets/member_form.dart';
-import '../widgets/pin.dart';
-import 'backup.dart';
 import 'chat.dart';
 
 /// رأس الصفحات (عنوان كبير)

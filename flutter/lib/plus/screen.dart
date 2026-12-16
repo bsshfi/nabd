@@ -190,7 +190,7 @@ class _F {
 }
 
 const _feats = [
-  _F('walls', '🌌', 'خلفيات حيّة', '١٢ مشهد: ليل الصحراء، السدو، رمضان، العيد… أو صورة من جهازك'),
+  _F('walls', '🌌', 'خلفيات جديدة', '١٢ مشهد: ليل الصحراء، السدو، رمضان، العيد… أو صورة من جهازك'),
   _F('fx', '🎊', 'أرسلها بمؤثر', 'قصاصات وبالونات وألعاب نارية تملى شاشة اللي يستقبل'),
   _F('style', '🫧', 'فقاعات وخطوط', '١٠ ألوان و٣ أشكال و٧ خطوط عربية لمحادثاتك'),
   _F('frames', '🖼️', 'إطارات للصور', 'تاج وورد وكورة وهلال، يشوفها كل العائلة'),
@@ -310,7 +310,7 @@ class _PlusState extends State<PlusScreen> with SingleTickerProviderStateMixin {
                       Clipboard.setData(ClipboardData(text: p.sid!));
                       toast(context, 'انتسخ رقم العائلة ✓');
                     },
-                    child: Text('رقم العائلة للدعم: ⁦${p.sid}⁩', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: C.soft)),
+                    child: Text('رقم العائلة للدعم: \u2066${p.sid}\u2069', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: C.soft)),
                   ),
                 ),
             ]),
@@ -433,7 +433,7 @@ class _PlusState extends State<PlusScreen> with SingleTickerProviderStateMixin {
   Widget _thumb(String k) {
     switch (k) {
       case 'walls':
-        return const Row(children: [for (final w in ['sahra', 'shuruq', 'ramadan']) Expanded(child: CustomPaint(size: Size.infinite, painter: ScenePainter(w)))]);
+        return Row(children: [for (final w in const ['sahra', 'shuruq', 'ramadan']) Expanded(child: CustomPaint(size: Size.infinite, painter: ScenePainter(w)))]);
       case 'fx':
         return ColoredBox(color: const Color(0xFFFFF1F6), child: CustomPaint(painter: FxPainter('confetti', const AlwaysStoppedAnimation(.34), 7)));
       case 'style':

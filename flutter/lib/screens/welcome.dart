@@ -142,8 +142,10 @@ class _WelcomeState extends State<Welcome> {
                 const SizedBox(height: 8),
                 Row(children: [
                   Expanded(child: Btn('📁 اختر ملف', small: true, line: true, onTap: busy ? null : _file)),
-                  const SizedBox(width: 8),
-                  Expanded(child: Btn('☁️ رجّع من Google Drive', small: true, line: true, onTap: busy ? null : _drive)),
+                  if (GDrive.ready) ...[
+                    const SizedBox(width: 8),
+                    Expanded(child: Btn('☁️ رجّع من Google Drive', small: true, line: true, onTap: busy ? null : _drive)),
+                  ],
                 ]),
               ]),
             ),

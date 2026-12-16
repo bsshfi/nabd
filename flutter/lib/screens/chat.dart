@@ -792,12 +792,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               if (canDraw)
                 Btn('🖍️ كمّل الرسمة', onTap: () {
                   Navigator.pop(c);
-                  _complete(m!, f);
+                  _complete(m, f);
                 }),
               if (m != null && canForward(m))
                 Btn('↪️ إعادة إرسال', onTap: () {
                   Navigator.pop(c);
-                  forwardSheet(context, m!);
+                  forwardSheet(context, m);
                 }),
               Btn('حفظ', line: true, onTap: () => shareIt(c, ShareParams(files: [XFile(f.path, mimeType: (m?['mime'] as String?) ?? 'image/jpeg', name: 'nabd-${f.uri.pathSegments.last}.${'${m?['mime']}'.contains('png') ? 'png' : 'jpg'}')]))),
             ]),
@@ -1119,22 +1119,6 @@ class _SendIcon extends StatelessWidget {
   const _SendIcon();
   @override
   Widget build(BuildContext context) => Transform(alignment: Alignment.center, transform: Matrix4.diagonal3Values(-1, 1, 1), child: const LineIcon('send', color: Colors.white, size: 24, stroke: 2.2));
-}
-
-/// خلفية المحادثة المنقّطة
-class _Dots extends CustomPainter {
-  @override
-  void paint(Canvas c, Size s) {
-    final p = Paint()..color = const Color(0x266E3FD9);
-    for (var y = 11.0; y < s.height; y += 22) {
-      for (var x = 11.0; x < s.width; x += 22) {
-        c.drawCircle(Offset(x, y), 1.6, p);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter o) => false;
 }
 
 /// ضغط الصورة (compress في app.js): أطول ضلع ١٦٠٠، وأقل من ٩٠٠ كيلو
