@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>نبض | NABD</title>
+<meta name="description" content="تواصل العائلة فقط: صوت وكتابة وصور ورسم 💙">
+<meta property="og:type" content="website">
+<meta property="og:title" content="نبض | NABD">
+<meta property="og:description" content="تواصل العائلة فقط: صوت وكتابة وصور ورسم 💙">
+<meta property="og:image" content="https://nabd.wamdarc.com/icons/icon-512.png">
+<meta property="og:url" content="https://nabd.wamdarc.com/get">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#7C4DEB">
+<link rel="icon" href="../icons/icon-512.png">
+<script>
+/* رابط المشاركة الذكي لـ نبض | NABD
+   يوجّه كل جهاز لمكانه: أندرويد ← Google Play (لما يكون التطبيق متاح للجميع)، آيفون ← App Store (لما ينزل)، وغيرها ← الموقع.
+   فعّل PLAY أو APPSTORE هنا فقط، بدون تحديث للتطبيقات. */
+var PLAY = false;      // صار متاح للجميع في Google Play؟
+var APPSTORE = '';     // رابط App Store لما تنزل نسخة الآيفون
+var ID = 'com.wamdarc.nabd', WEB = 'https://nabd.wamdarc.com/';
+(function () {
+  var ua = navigator.userAgent || '';
+  var to = WEB;
+  if (/Android/i.test(ua) && PLAY) to = 'https://play.google.com/store/apps/details?id=' + ID;
+  else if (/iPhone|iPad|iPod/i.test(ua) && APPSTORE) to = APPSTORE;
+  location.replace(to);
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0;url=https://nabd.wamdarc.com/"></noscript>
+<style>
+html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:linear-gradient(180deg,#7C4DEB,#f4ede4);color:#22262e}
+.c{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;box-sizing:border-box}
+img{width:96px;height:96px;border-radius:24px;box-shadow:0 12px 30px rgba(20,30,60,.25)}
+h1{margin:8px 0 0;font-size:24px}p{margin:0;color:#5b6878}
+a{margin-top:10px;display:inline-block;padding:12px 26px;border-radius:16px;background:#3C5BD6;color:#fff;text-decoration:none;font-weight:700}
+</style>
+</head>
+<body>
+<div class="c">
+  <img src="../icons/icon-512.png" alt="">
+  <h1>نبض | NABD</h1>
+  <p>تواصل العائلة فقط: صوت وكتابة وصور ورسم 💙</p>
+  <a href="https://nabd.wamdarc.com/">افتح التطبيق</a>
+</div>
+</body>
+</html>

@@ -133,7 +133,7 @@
     if ($('#contact')) $('#contact').onclick = function () { location.href = 'mailto:nabd@wamdarc.com?subject=' + encodeURIComponent('نبض — ملاحظة v' + CONFIG.VERSION); };
     if ($('#privacy')) $('#privacy').onclick = function () { location.href = 'privacy.html'; };
     if ($('#shareApp')) $('#shareApp').onclick = function () {
-      var t = 'نبض: تطبيق تواصل خاص للعائلة، صوت وكتابة وصور ورسم، ومشفّر بين أجهزتكم 💙\nكل عائلة تسوي مجموعتها الخاصة:\n' + CONFIG.SITE;
+      var t = 'نبض: تطبيق تواصل خاص للعائلة، صوت وكتابة وصور ورسم، ومشفّر بين أجهزتكم 💙\nكل عائلة تسوي مجموعتها الخاصة:\n' + CONFIG.SITE + '/get';
       if (navigator.share) navigator.share({ title: 'نبض', text: t }).catch(function () {}); else A.copy(t);
     };
     paintNotif(); paintStorage();
