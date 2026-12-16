@@ -1,0 +1,58 @@
+12-16 21:34:14.225  4924  4924 I flutter : NABDT 1
+12-16 21:34:14.227  4924  4924 I flutter : NABDT 2
+12-16 21:34:14.249  4924  4924 I flutter : NABDT 3
+12-16 21:34:14.254  4924  4924 I flutter : NABDT 4
+12-16 21:34:14.255  4924  4924 I flutter : NABDT 5
+12-16 21:34:14.256  4924  4924 I flutter : NABDT 6
+12-16 21:34:18.257  4924  4924 I flutter : NABDSHOT home-plus
+12-16 21:34:20.075  5747  6182 I GmsDebugLogger: [73] 1801
+12-16 21:34:20.081  5747  6182 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-16 21:34:20.247  5747  6182 I GmsDebugLogger: [46] container:2318189190800
+12-16 21:34:20.259  5747  6182 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-16 21:34:25.260  4924  4924 I flutter : NABDSHOT plus-on
+12-16 21:34:33.266  4924  4924 I flutter : NABDSHOT chat-sahra
+12-16 21:34:40.271  4924  4924 I flutter : NABDSHOT walls
+12-16 21:34:43.979  4924  4924 I flutter : NABDSHOT fx-eid
+12-16 21:34:45.283  5747  6552 I GmsDebugLogger: [73] 1801
+12-16 21:34:45.301  5747  6552 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-16 21:34:45.328  5747  6552 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-16 21:34:46.340  5747  6316 I GmsDebugLogger: [73] 1801
+12-16 21:34:46.351  5747  6316 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[VisionBarcode.optional:231818100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800],[MapsCoreDynamite.integ:231112103100800],[MlkitBarcodeUi.optional:231818100000]
+12-16 21:34:55.002  4924  4924 I flutter : NABDSHOT chat-rawda
+12-16 21:34:58.696  4924  4924 I flutter : NABDSHOT fx-confetti
+12-16 21:35:04.932  3252  6631 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-16 21:35:04.933  3252  6631 W libc    : Access denied finding property "service.adb.tls.port"
+12-16 21:35:09.699  4924  4924 I flutter : NABDSHOT chat-ramadan
+12-16 21:35:17.706  4924  4924 I flutter : NABDSHOT style
+12-16 21:35:24.711  4924  4924 I flutter : NABDSHOT frames
+12-16 21:35:31.714  4924  4924 I flutter : NABDSHOT lock
+12-16 21:35:38.719  4924  4924 I flutter : NABDSHOT book
+12-16 21:35:46.724  4924  4924 I flutter : NABDSHOT week
+12-16 21:35:54.739  4924  4924 I flutter : NABDSHOT draw-page
+12-16 21:35:55.474  5747  6827 I GmsDebugLogger: [73] 1801
+12-16 21:35:55.476  5747  6827 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-16 21:35:55.482  5747  6827 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-16 21:35:55.572  3252  6629 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-16 21:35:55.572  3252  6629 W libc    : Access denied finding property "service.adb.tls.port"
+12-16 21:36:02.743  4924  4924 I flutter : NABDSHOT draw-trace
+12-16 21:36:07.002   523  1869 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/4924 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@796ff2ef7@d686c5c callingPack=com.wamdarc.nabd req=1 flags=0x0 sdk=36
+12-16 21:36:10.749  4924  4924 I flutter : NABDSHOT draw-lesson
+12-16 21:36:18.818  4924  4924 I flutter : NABDSHOT tab1
+12-16 21:36:25.820  4924  4924 I flutter : NABDSHOT tab2
+12-16 21:36:32.824  4924  4924 I flutter : NABDSHOT tab3
+12-16 21:36:39.829  4924  4924 I flutter : NABDSHOT tab4
+12-16 21:36:42.995   134   134 I lowmemorykiller: lmkd data connection established
+12-16 21:36:43.023   134   134 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-16 21:36:43.023   134   134 I lowmemorykiller: Properties reinitilized
+12-16 21:36:43.024  7015  7015 I lowmemorykiller: lmkd updated properties successfully
+12-16 21:36:43.024   134   134 I lowmemorykiller: lmkd data connection dropped
+12-16 21:36:43.024   134   134 I lowmemorykiller: closing lmkd data connection
+12-16 21:36:43.045  1683  1683 D AugmentedAutofillService: handleOnConnected(): debug=true, verbose=false
+12-16 21:36:43.984  1117  1117 I ContentCaptureHelper: Setting logging level to DEBUG
+12-16 21:36:46.832  4924  4924 I flutter : NABDSHOT backup
+12-16 21:36:55.838  4924  4924 I flutter : NABDSHOT portrait
+12-16 21:37:02.843  4924  4924 I flutter : NABDSHOT group
+12-16 21:37:09.849  4924  4924 I flutter : NABDSHOT buy
+12-16 21:37:17.892  4924  4924 I flutter : NABDSHOT tasks
+12-16 21:37:25.897  4924  4924 I flutter : NABDSHOT rewards
+12-16 21:37:29.905  4924  4924 I flutter : NABDSHOT done
