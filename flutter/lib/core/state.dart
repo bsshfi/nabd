@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'api.dart';
 import 'config.dart';
 import 'crypt.dart';
+import '../theme.dart' show arNum;
 import 'store.dart';
 
 const memberColors = ['#2F6FDB', '#A13D8F', '#B8860B', '#23854D', '#D4552B', '#6C4BD6', '#0F8B8D', '#C2410C'];
