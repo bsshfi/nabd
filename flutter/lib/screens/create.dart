@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../core/config.dart';
 import '../core/crypt.dart';
+import '../core/share.dart';
 import '../core/state.dart';
 import '../theme.dart';
 import '../widgets/av.dart';
@@ -233,7 +234,7 @@ class CodeScreen extends StatelessWidget {
                     toast(context, 'انتسخ ✓');
                   })),
                   const SizedBox(width: 8),
-                  Expanded(child: Btn('مشاركة', small: true, line: true, onTap: () => SharePlus.instance.share(ShareParams(text: 'انضم لعائلة ${s.prof['name']} في نبض 💜\nالكود: $code\n${Config.site}/#j=$code')))),
+                  Expanded(child: Btn('مشاركة', small: true, line: true, onTap: () => shareIt(context, ShareParams(text: 'انضم لعائلة ${s.prof['name']} في نبض 💜\nالكود: $code\n${Config.site}/#j=$code')))),
                 ]),
                 const SizedBox(height: 10),
                 const Text('اكتبه على تابلت الأطفال وجوال الأم عشان ينضمون. وإذا انحذف التطبيق من أي جهاز، هذا الكود يرجّعه للعائلة. احفظه في مكان آمن.', style: TextStyle(fontSize: 13.5, color: C.muted, height: 1.6)),

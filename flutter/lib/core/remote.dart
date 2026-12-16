@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -15,6 +16,8 @@ class Remote {
   static const store = 'https://play.google.com/store/apps/details?id=com.wamdarc.nabd';
   /// نسخة المتجر: Google Play يتكفّل بالتحديثات، وإعداداتها في قسم play
   static const isPlay = String.fromEnvironment('STORE') == 'play';
+  /// الآيفون: التحديث من App Store فقط، وإعداداته في قسم ios (url = رابط التطبيق في المتجر)
+  static final isIos = Platform.isIOS;
   static int _shownFor = 0;
 
   static Future<void> check(BuildContext context, {bool manual = false}) async {
@@ -27,7 +30,7 @@ class Remote {
       final r = await http.get(Uri.parse('$url?t=${DateTime.now().millisecondsSinceEpoch}')).timeout(const Duration(seconds: 8));
       if (r.statusCode != 200) return say('ما قدرت أتحقق، جرّب بعد شوي');
       final cfg = Map<String, dynamic>.from(jsonDecode(utf8.decode(r.bodyBytes)) as Map);
-      final a = Map<String, dynamic>.from((cfg[isPlay ? 'play' : 'android'] as Map?) ?? {});
+      final a = Map<String, dynamic>.from((cfg[isIos ? 'ios' : isPlay ? 'play' : 'android'] as Map?) ?? {});
       final build = int.tryParse((await PackageInfo.fromPlatform()).buildNumber) ?? 0;
       final minB = (a['minBuild'] as num?)?.toInt() ?? 0, latest = (a['latestBuild'] as num?)?.toInt() ?? 0;
       if (!context.mounted) return;
@@ -46,7 +49,7 @@ class Remote {
   }
 
   static void _show(BuildContext context, Map<String, dynamic> a, {required bool force}) {
-    final link = isPlay ? store : (a['url'] ?? apk).toString();
+    final link = isIos ? (a['url'] ?? 'https://nabd.wamdarc.com/get').toString() : isPlay ? store : (a['url'] ?? apk).toString();
     showDialog(
       context: context,
       barrierDismissible: !force,

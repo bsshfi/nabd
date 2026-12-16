@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../core/api.dart';
 import '../core/backup.dart';
+import '../core/share.dart';
 import '../core/state.dart';
 import '../core/store.dart';
 import '../theme.dart';
@@ -100,7 +101,7 @@ class _BackupState extends State<BackupScreen> {
     setState(() => busy = 'file');
     try {
       final (f, n) = await Backup.build(kinds.toList());
-      final r = await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'application/json')], title: 'نسخة نبض'));
+      final r = await shareIt(context, ShareParams(files: [XFile(f.path, mimeType: 'application/json')], title: 'نسخة نبض'));
       if (r.status != ShareResultStatus.dismissed) {
         await Store.set('lastBackup', DateTime.now().millisecondsSinceEpoch);
         if (mounted) toast(context, 'انحفظت النسخة ✓ (${arNum(n)} رسالة)', ms: 3500);
@@ -195,7 +196,7 @@ class _BackupState extends State<BackupScreen> {
       backgroundColor: C.bg,
       appBar: AppBar(title: const Text('النسخ الاحتياطي', style: TextStyle(fontWeight: FontWeight.w800)), backgroundColor: C.bg, surfaceTintColor: Colors.transparent),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: [
-        if (_parentT)
+        if (_parentT && GDrive.ready)
           _card([
             _head(
               Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0xFFEAF4FF), borderRadius: BorderRadius.circular(14)), child: const Center(child: Text('☁️', style: TextStyle(fontSize: 24)))),
@@ -260,7 +261,7 @@ class _BackupState extends State<BackupScreen> {
                 }),
               ),
               const SizedBox(width: 8),
-              Expanded(child: Btn('مشاركة', small: true, line: true, onTap: () => SharePlus.instance.share(ShareParams(text: 'انضم لعائلتنا في نبض 💜\nالكود: ${s.acct?['code']}\nhttps://nabd.wamdarc.com')))),
+              Expanded(child: Btn('مشاركة', small: true, line: true, onTap: () => shareIt(context, ShareParams(text: 'انضم لعائلتنا في نبض 💜\nالكود: ${s.acct?['code']}\nhttps://nabd.wamdarc.com')))),
             ]),
             const SizedBox(height: 8),
             const Text('يرجّع الأفراد والأسماء والصور الرمزية والإعدادات. احفظه في مكان آمن.', style: TextStyle(fontSize: 12, color: C.muted)),
@@ -269,7 +270,7 @@ class _BackupState extends State<BackupScreen> {
           _head(
             Container(width: 44, height: 44, decoration: BoxDecoration(color: C.brandSoft, borderRadius: BorderRadius.circular(14)), child: const Center(child: Text('📱', style: TextStyle(fontSize: 22)))),
             'نسخة كاملة على جهازك',
-            'ملف واحد تحفظه في جوالك أو في الملفات',
+            Platform.isIOS ? 'ملف واحد: اختر «حفظ في الملفات» ثم iCloud Drive' : 'ملف واحد تحفظه في جوالك أو في الملفات',
           ),
           const SizedBox(height: 10),
           GridView.count(

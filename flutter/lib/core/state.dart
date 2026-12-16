@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
@@ -201,7 +202,7 @@ class S extends ChangeNotifier with WidgetsBindingObserver {
   String greet() => DateTime.now().hour < 12 ? 'صباح الخير' : 'مساء الخير';
 
   /* ---------------- الدخول ---------------- */
-  Map<String, dynamic> _devInfo() => {'plat': 'android', 'ver': Config.version, 'tz': DateTime.now().timeZoneOffset.inMinutes};
+  Map<String, dynamic> _devInfo() => {'plat': Platform.isIOS ? 'ios' : 'android', 'ver': Config.version, 'tz': DateTime.now().timeZoneOffset.inMinutes};
 
   /// يرجع null لو تم، أو رسالة الخطأ
   Future<String?> join(String code) async {
@@ -216,7 +217,7 @@ class S extends ChangeNotifier with WidgetsBindingObserver {
       Crypt.setKey(key);
       await Store.set('acct', acct);
       roles = List<Map<String, dynamic>>.from((j['roles'] as List).map((e) => Map<String, dynamic>.from(e as Map)));
-      fam = {'created': j['created'], 'owner': j['owner'], 'auto_del': j['auto_del'], 'update_req': j['update_req'], 'links': j['links'] ?? []};
+      fam = {'created': j['created'], 'owner': j['owner'], 'auto_del': j['auto_del'], 'update_req': j['update_req'], 'links': j['links'] ?? [], 'plus': j['plus']};
       devMembers = [];
       devTrusted = [];
       prof = Map<String, dynamic>.from(await Crypt.decJSON(j['blob']) as Map);
@@ -256,7 +257,7 @@ class S extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> loadFamily() async {
     final f = await Api.get('/family');
     roles = List<Map<String, dynamic>>.from(((f['roles'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e as Map)));
-    fam = {'created': f['created'], 'owner': f['owner'], 'auto_del': f['auto_del'], 'update_req': f['update_req'], 'links': f['links'] ?? [], 'quiet': f['quiet']};
+    fam = {'created': f['created'], 'owner': f['owner'], 'auto_del': f['auto_del'], 'update_req': f['update_req'], 'links': f['links'] ?? [], 'quiet': f['quiet'], 'plus': f['plus']};
     final d = Map<String, dynamic>.from((f['dev'] as Map?) ?? {});
     devMembers = List<String>.from(d['members'] ?? []);
     devTrusted = List<String>.from(d['trusted'] ?? []);
@@ -460,7 +461,7 @@ class S extends ChangeNotifier with WidgetsBindingObserver {
         if (h[x] != null) rec[x] = h[x];
       }
     }
-    for (final x in ['ch', 'rp', 'cap', 'bed', 'cm', 'fr', 'lv', 'fw']) {
+    for (final x in _xtra) {
       if (h[x] != null) rec[x] = h[x];
     }
     if (await Store.has(meta['id'])) return null;
@@ -501,6 +502,10 @@ class S extends ChangeNotifier with WidgetsBindingObserver {
           if (d['quiet'] != null) fam['quiet'] = d['quiet'];
           changed = true;
           await autoDelete();
+        case 'plus':
+          fam['plus'] = d;
+          await Store.set('fam', fam);
+          changed = true;
         case 'nudge':
           final at = ((d['at'] ?? e['at'] ?? 0) as num).toInt();
           if (!ended.contains(d['id']) && DateTime.now().millisecondsSinceEpoch - at < 10 * 60000) showNudge(d);
@@ -598,7 +603,7 @@ class S extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /* ---------------- الإرسال ---------------- */
-  static const _xtra = ['ch', 'rp', 'cap', 'bed', 'cm', 'fr', 'lv', 'fw'];
+  static const _xtra = ['ch', 'rp', 'cap', 'bed', 'cm', 'fr', 'lv', 'fw', 'ef']; // ef = مؤثر بلس
 
   Future<void> send(String chat, String kind, {String? text, Uint8List? bytes, String? mime, Map<String, dynamic> extra = const {}, int? at}) async {
     final m = <String, dynamic>{

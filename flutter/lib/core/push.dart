@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'dart:typed_data';
 
 import 'package:cryptography_flutter/cryptography_flutter.dart';
@@ -8,6 +9,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../plus/lock.dart';
 import 'api.dart';
 import 'config.dart';
 import 'crypt.dart';
@@ -24,7 +26,10 @@ const _chOther = AndroidNotificationChannel('other', 'تنبيهات أخرى', 
 int _nid(String tag) => tag.hashCode & 0x7FFFFFFF;
 
 Future<void> _initLocal({void Function(NotificationResponse)? onTap}) async {
-  await _ln.initialize(const InitializationSettings(android: AndroidInitializationSettings('@drawable/ic_stat_nabd')), onDidReceiveNotificationResponse: onTap);
+  await _ln.initialize(const InitializationSettings(
+          android: AndroidInitializationSettings('@drawable/ic_stat_nabd'),
+          // الإذن نطلبه لحالنا بعد ما يدخل العائلة، مو أول ما يفتح
+          iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false)), onDidReceiveNotificationResponse: onTap);
   final a = _ln.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
   await a?.createNotificationChannel(_chMsg);
   await a?.createNotificationChannel(_chNudge);
@@ -59,11 +64,18 @@ class Push {
       await _initLocal(onTap: (r) => _open(r.payload));
       final l = await _ln.getNotificationAppLaunchDetails();
       if (l != null && l.didNotificationLaunchApp) _launch = l.notificationResponse?.payload;
-      FirebaseMessaging.onBackgroundMessage(nabdBackground);
+      if (Platform.isIOS) {
+        // الآيفون: النظام يعرض الإشعار بنفسه والتطبيق مقفل، وهنا نستقبل الضغطة عليه
+        FirebaseMessaging.onMessageOpenedApp.listen((m) => _open(payloadOf(m.data)));
+        final m = await FirebaseMessaging.instance.getInitialMessage();
+        if (m != null) _launch = payloadOf(m.data);
+      } else {
+        FirebaseMessaging.onBackgroundMessage(nabdBackground);
+      }
       FirebaseMessaging.onMessage.listen((m) {
         final vis = WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
         S.I.syncNow();
-        show(m.data, visible: vis);
+        if (!Platform.isIOS || vis) show(m.data, visible: vis);
       });
       FirebaseMessaging.instance.onTokenRefresh.listen(_send);
       await register();
@@ -78,6 +90,10 @@ class Push {
     try {
       final st = await FirebaseMessaging.instance.requestPermission();
       S.I.notif = st.authorizationStatus == AuthorizationStatus.denied ? 'denied' : 'granted';
+      if (Platform.isIOS && await FirebaseMessaging.instance.getAPNSToken() == null) {
+        await Future.delayed(const Duration(seconds: 3)); // رمز أبل يتأخر شوي أول مرة
+        if (await FirebaseMessaging.instance.getAPNSToken() == null) return;
+      }
       final t = await FirebaseMessaging.instance.getToken();
       if (t != null) await _send(t);
     } catch (e) {
@@ -90,7 +106,7 @@ class Push {
     final key = 'fcm:${S.I.acct?['dev']}';
     if (_token == t && Store.get('fcmSent') == key) return;
     try {
-      await Api.post('/sub', {'fcm': t});
+      await Api.post('/sub', {'fcm': t, if (Platform.isIOS) 'ios': 1});
       _token = t;
       await Store.set('fcmSent', key);
     } catch (_) {}
@@ -110,6 +126,16 @@ class Push {
     } else {
       _launch = p;
     }
+  }
+
+  /// وين نروح لو ضغط على إشعار الآيفون
+  static String payloadOf(Map<String, dynamic> data) {
+    try {
+      final it = jsonDecode(data['j'] as String) as Map;
+      if (it['t'] == 'm' && it['k'] != 'ev') return 'chat:${it['chat'] ?? 'g'}';
+      if (it['t'] == 'n') return 'nudge:${jsonEncode({'id': it['id'], 'f': it['f'], 'to': it['to'], 'n': it['n']})}';
+    } catch (_) {}
+    return '';
   }
 
   static Future<void> cancelNudge(String id) async {
@@ -177,6 +203,8 @@ class Push {
           ch = _chMsg;
           break;
         }
+        // 🔒 محادثة مقفولة (بلس): بدون نص
+        if (chatLockedAny(chat)) body = 'رسالة جديدة 🔒';
         tag = 'chat-$chat';
         payload = 'chat:$chat';
         ch = _chMsg;
@@ -227,6 +255,7 @@ class Push {
           autoCancel: true,
           ongoing: false,
         ),
+        iOS: DarwinNotificationDetails(threadIdentifier: tag, interruptionLevel: nudge ? InterruptionLevel.timeSensitive : InterruptionLevel.active),
       ),
       payload: payload,
     );

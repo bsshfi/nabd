@@ -1,5 +1,6 @@
 import '../privacy.dart';
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -9,17 +10,21 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api.dart';
+import '../core/backup.dart';
 import '../core/config.dart';
 import '../core/engine.dart';
+import '../core/perm.dart';
 import '../core/push.dart';
 import '../core/remote.dart';
+import '../core/share.dart';
 import '../core/state.dart';
 import '../core/store.dart';
+import '../plus/plus.dart';
+import '../plus/screen.dart';
 import '../theme.dart';
 import '../widgets/av.dart';
 import '../widgets/member_form.dart';
@@ -147,7 +152,7 @@ class SettingsTab extends StatefulWidget {
 
 class _SettingsState extends State<SettingsTab> with WidgetsBindingObserver {
   String notif = '…';
-  PermissionStatus? pst;
+  NotifPerm? pst;
   String store = '…';
 
   @override
@@ -170,9 +175,9 @@ class _SettingsState extends State<SettingsTab> with WidgetsBindingObserver {
 
   Future<void> _paint() async {
     try {
-      final st = await Permission.notification.status;
+      final st = await notifPerm();
       pst = st;
-      notif = st.isGranted ? 'شغالة ✓' : st.isPermanentlyDenied ? 'مقفلة من إعدادات الجوال' : 'مقفلة';
+      notif = st == NotifPerm.on ? 'شغالة ✓' : st == NotifPerm.blocked ? 'مقفلة من إعدادات الجهاز' : 'مقفلة';
     } catch (_) {
       notif = 'غير متاحة على هذا الجهاز';
     }
@@ -188,11 +193,11 @@ class _SettingsState extends State<SettingsTab> with WidgetsBindingObserver {
   }
 
   Future<void> _enableNotif() async {
-    if (pst?.isPermanentlyDenied == true) {
-      await openAppSettings();
+    if (pst == NotifPerm.blocked) {
+      await openDeviceSettings();
       return;
     }
-    await Permission.notification.request();
+    await askNotif();
     await Push.register();
     await _paint();
   }
@@ -222,6 +227,8 @@ class _SettingsState extends State<SettingsTab> with WidgetsBindingObserver {
             ),
         ]),
       ),
+      // ✚ نبض بلس: للأب والأم دايماً، وللعيال لما يكون مفتوح
+      if (parent || Plus.on) const Padding(padding: EdgeInsets.only(bottom: 12), child: PlusCard()),
       // بطاقة العائلة: القروب والأفراد
       Gl(
         padding: const EdgeInsets.all(14),
@@ -287,7 +294,7 @@ class _SettingsState extends State<SettingsTab> with WidgetsBindingObserver {
         const SizedBox(height: 12),
         _list([
           _row(const I3('house', size: 26), 'صورة العائلة في الرئيسية', sub: 'خلفية، ومين يطلع فيها', onTap: () => portraitSheet(context)),
-          _row(_e('💾'), admin ? 'النسخ الاحتياطي وكود العائلة' : 'النسخ الاحتياطي', sub: 'Google Drive أو ملف على جهازك', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BackupScreen()))),
+          _row(_e('💾'), admin ? 'النسخ الاحتياطي وكود العائلة' : 'النسخ الاحتياطي', sub: GDrive.ready ? 'Google Drive أو ملف على جهازك' : 'ملف تحفظه في iCloud Drive أو على جهازك', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BackupScreen()))),
         ]),
       ],
       if (!parent && !admin) ...[
@@ -302,8 +309,8 @@ class _SettingsState extends State<SettingsTab> with WidgetsBindingObserver {
       _label('التنبيهات'),
       _list([
         _row(_e('🔔'), notif,
-            trail: pst != null && !pst!.isGranted
-                ? SizedBox(width: 92, child: Btn(pst!.isPermanentlyDenied ? 'الإعدادات' : 'فعّل', small: true, color: C.orange, onTap: _enableNotif))
+            trail: pst != null && pst != NotifPerm.on
+                ? SizedBox(width: 92, child: Btn(pst == NotifPerm.blocked ? 'الإعدادات' : 'فعّل', small: true, color: C.orange, onTap: _enableNotif))
                 : null),
       ]),
       _label('التخزين'),
@@ -338,7 +345,7 @@ class _SettingsState extends State<SettingsTab> with WidgetsBindingObserver {
       _list([
         _row(_e('💜'), 'حول التطبيق', onTap: () => _about(context)),
         if (isP) ...[
-          _row(_e('🔗'), 'مشاركة التطبيق', onTap: () => SharePlus.instance.share(ShareParams(text: 'نبض: تطبيق تواصل خاص للعائلة، صوت وكتابة وصور ورسم، ومشفّر بين أجهزتكم 💙\nكل عائلة تسوي مجموعتها الخاصة:\n${Config.site}/get'))),
+          _row(_e('🔗'), 'مشاركة التطبيق', onTap: () => shareIt(context, ShareParams(text: 'نبض: تطبيق تواصل خاص للعائلة، صوت وكتابة وصور ورسم، ومشفّر بين أجهزتكم 💙\nكل عائلة تسوي مجموعتها الخاصة:\n${Config.site}/get'))),
           _row(_e('✉️'), 'تواصل معنا', sub: Config.mail, onTap: () => launchUrl(Uri.parse('mailto:${Config.mail}?subject=${Uri.encodeComponent('نبض — ملاحظة v${Config.version}')}'))),
           _row(_e('🔒'), 'سياسة الخصوصية',
               onTap: () => _sheet(
@@ -423,6 +430,13 @@ class _SettingsState extends State<SettingsTab> with WidgetsBindingObserver {
           row('💓', 'النبضة', 'نداء يرن عند الطفل لين يرد'),
           row('📱', 'أجهزة العائلة', 'تشوف كل جهاز، وتحدّثه أو تحذفه، وتتحكم بالصلاحيات'),
           row('🎂', 'أعياد الميلاد', 'تذكير وبطاقة تهنئة بضغطة'),
+        ]),
+        _label('✚ نبض بلس'),
+        _list([
+          row('🌌', 'خلفيات ومؤثرات', 'مشاهد للمحادثة، ورسائل توصل ببالونات وقصاصات'),
+          row('🫧', 'شكل محادثاتك', 'ألوان للفقاعات وخطوط عربية وإطارات للصور'),
+          row('📖', 'كتاب رسومات وأسبوع عائلتنا', 'كتاب للطباعة، وملخص أسبوعي للأب والأم'),
+          row('🔒', 'قفل محادثة', 'ببصمتك أو وجهك'),
         ]),
         _label('🔐 الخصوصية'),
         _list([
@@ -737,7 +751,7 @@ void linkSheet(BuildContext context) => _sheet(
       context,
       (c, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _sheetHead(c, 'ربط جهاز جديد'),
-        const Text('١. نزّل نبض على الجهاز الجديد (من Google Play أو nabd.wamdarc.com)\n٢. اكتب كود العائلة واضغط «رجّعني للعائلة»\n٣. اختار مين يستخدم الجهاز', style: TextStyle(fontSize: 14, color: C.muted, height: 1.9)),
+        Text('١. نزّل نبض على الجهاز الجديد (من ${Platform.isIOS ? 'App Store' : 'Google Play'} أو nabd.wamdarc.com)\n٢. اكتب كود العائلة واضغط «رجّعني للعائلة»\n٣. اختار مين يستخدم الجهاز', style: TextStyle(fontSize: 14, color: C.muted, height: 1.9)),
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(16),
@@ -753,7 +767,7 @@ void linkSheet(BuildContext context) => _sheet(
             }),
           ),
           const SizedBox(width: 8),
-          Expanded(child: Btn('مشاركة الرابط', small: true, line: true, onTap: () => SharePlus.instance.share(ShareParams(text: 'انضم لعائلتنا في نبض 💜\nالكود: ${_s.acct?['code']}\n${Config.site}')))),
+          Expanded(child: Btn('مشاركة الرابط', small: true, line: true, onTap: () => shareIt(c, ShareParams(text: 'انضم لعائلتنا في نبض 💜\nالكود: ${_s.acct?['code']}\n${Config.site}')))),
         ]),
       ]),
     );
@@ -879,8 +893,9 @@ class _DevicesState extends State<DevicesScreen> {
   }
 
   List<Map<String, dynamic>> get devs => List<Map<String, dynamic>>.from(((j?['devices'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e as Map)));
-  // أجهزة أندرويد لازم تكون على نفس إصدار التطبيق، والويب يتحدّث لحاله
-  bool _fresh(Map d) => d['plat'] != 'android' || d['ver'] == Config.version;
+  // تطبيقات المتجر (الإصدار ٥ وفوق) نقارنها بنسختنا، ونسخة الويب (٤) تتحدّث لحالها
+  static int _major(Object? v) => int.tryParse('$v'.split('.').first) ?? 0;
+  bool _fresh(Map d) => _major(d['ver']) < 5 || d['ver'] == Config.version;
 
   Future<void> _set(Map<String, dynamic> body, String ok) async {
     try {

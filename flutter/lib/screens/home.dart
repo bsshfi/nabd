@@ -6,6 +6,10 @@ import '../core/backup.dart';
 import '../core/ev.dart';
 import '../core/state.dart';
 import '../core/store.dart';
+import '../plus/lock.dart';
+import '../plus/plus.dart';
+import '../plus/screen.dart';
+import '../plus/style.dart' show plusGrad;
 import '../theme.dart';
 import '../widgets/av.dart';
 import '../widgets/icons.dart';
@@ -74,7 +78,7 @@ class _HomeState extends State<Home> {
     });
   }
 
-  void _open(String c, [String? mode]) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatScreen(chat: c, mode: mode)));
+  void _open(String c, [String? mode]) => openLocked(context, c, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatScreen(chat: c, mode: mode))));
 
   @override
   Widget build(BuildContext context) {
@@ -211,6 +215,12 @@ class _HomeState extends State<Home> {
               const Text('نبض', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: C.brand, height: 1.05)),
               const SizedBox(width: 6),
               SvgPicture.string(pulseSvg, width: 28, height: 28, colorFilter: const ColorFilter.mode(C.brand, BlendMode.srcIn)),
+              // ✚ عائلة بلس
+              if (Plus.on)
+                GestureDetector(
+                  onTap: () => _push(const PlusScreen()),
+                  child: Container(margin: const EdgeInsetsDirectional.only(start: 5, bottom: 10), width: 22, height: 22, decoration: const BoxDecoration(gradient: plusGrad, shape: BoxShape.circle), child: const Icon(Icons.add_rounded, size: 17, color: Colors.white)),
+                ),
             ]),
             const Text('مع عائلتي دائماً', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, height: 1.5)),
             Text('${s.greet()} يا ${s.nm(s.me)} 👋', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: C.muted, height: 1.5)),
@@ -516,7 +526,7 @@ class _HomeState extends State<Home> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [Flexible(child: Text(s.nm(o), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700))), _fire(it)]),
-              Text(it.last == null ? 'ابدأ السوالف 👋' : s.previewOf(it.last!),
+              Text(chatLocked(it.c) ? '🔒 محادثة مقفولة' : it.last == null ? 'ابدأ السوالف 👋' : s.previewOf(it.last!),
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: it.unread > 0 ? FontWeight.w700 : FontWeight.w500, color: it.unread > 0 ? C.ink : C.muted)),
             ]),
           ),

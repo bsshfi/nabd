@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 
 import '../core/engine.dart';
 import '../core/state.dart';
+import '../plus/frames.dart';
+import '../plus/plus.dart';
 import '../theme.dart';
 
 /// صورة الشخصية PNG من المحرّك (تظهر أول ما تجهز)
@@ -74,13 +76,15 @@ class Av extends StatelessWidget {
       final n = (name ?? m['name'] ?? '؟').toString().trim();
       inner = Center(child: Text(n.isEmpty ? '؟' : n.characters.first, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: size * .46, height: 1.1)));
     }
-    return Container(
+    final pic = Container(
       width: size,
       height: size,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
       child: inner,
     );
+    // ✚ إطار الصورة (نبض بلس)
+    return a['fr'] is String && size >= 30 && Plus.on ? Framed(k: a['fr'] as String, size: size, child: pic) : pic;
   }
 }
 

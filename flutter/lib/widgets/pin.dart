@@ -161,6 +161,11 @@ String pinErr(ApiErr e) {
 void parentGate(BuildContext context, String why, VoidCallback fn) {
   final s = S.I;
   if (s.isParent(s.me) && s.devTrusted.contains(s.me)) return fn();
+  pinGate(context, why, fn);
+}
+
+/// يطلب رمز الأب أو الأم دايماً
+void pinGate(BuildContext context, String why, VoidCallback fn) {
   showPin(context, title: 'رمز وليّ الأمر', sub: why, onDone: (p, _) async {
     try {
       await Api.post('/pin/check', {'pin': p});

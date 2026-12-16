@@ -20,10 +20,13 @@ class BkErr implements Exception {
 }
 
 class GDrive {
+  /// على الآيفون يحتاج معرّف Google خاص بتطبيق iOS. لين ينضاف نخفي Drive ونستخدم «الملفات» (iCloud Drive)
+  static const _iosId = String.fromEnvironment('GDRIVE_IOS');
+  static bool get ready => !Platform.isIOS || _iosId != '';
   static const _scope = 'https://www.googleapis.com/auth/drive.file';
   static const _folder = 'نبض — نسخ احتياطية';
   static const _api = 'https://www.googleapis.com/drive/v3/files';
-  static final _gs = GoogleSignIn(scopes: const [_scope]);
+  static final _gs = GoogleSignIn(scopes: const [_scope], clientId: _iosId == '' ? null : _iosId);
   static Map<String, String>? _h;
 
   static String? get email => _gs.currentUser?.email ?? Store.get('gdEmail') as String?;
@@ -134,7 +137,7 @@ class GDrive {
 }
 
 class Backup {
-  static const _bx = ['ch', 'rp', 'cap', 'bed', 'cm', 'fr', 'lv', 'fw'];
+  static const _bx = ['ch', 'rp', 'cap', 'bed', 'cm', 'fr', 'lv', 'fw', 'ef'];
 
   /// نسخة تنتظر نرجّعها بعد ما يدخل العائلة ويختار نفسه (من ملف أو من Drive)
   static File? pending;
@@ -230,7 +233,7 @@ class Backup {
   static bool get gdDue {
     final s = S.I;
     if (!(s.isParent(s.me) && s.devTrusted.contains(s.me))) return false;
-    if (Store.get('gdOn') != true) return false;
+    if (Store.get('gdOn') != true || !GDrive.ready) return false;
     final l = gdLast;
     return l == null || DateTime.now().millisecondsSinceEpoch - ((l['t'] as num?) ?? 0) > 7 * 86400000;
   }

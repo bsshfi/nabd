@@ -1,12 +1,19 @@
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image/image.dart' as img;
+import 'package:image_picker/image_picker.dart';
 import 'package:path_drawing/path_drawing.dart';
 
 import '../core/state.dart';
 import '../core/store.dart';
+import '../plus/plus.dart';
+import '../plus/screen.dart';
+import '../plus/style.dart' show PlusDot, PlusTag;
+import '../plus/walls.dart';
 import '../theme.dart';
 
 /* نبض — إضافات المحادثة (نفس الويب app.js):
@@ -387,38 +394,100 @@ class WallPainter extends CustomPainter {
 }
 
 Future<void> wallSheet(BuildContext context, String chat) {
-  final cur = wallOf(chat), col = wallColor(chat);
+  final col = wallColor(chat), key = 'wp:${_s.me}:$chat', file = Store.mediaFile(wallFileId(chat));
+  Future<void> put(String k) => Store.set(key, k);
   return _sheet(
     context,
-    (c, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _head(c, '🎨 خلفية المحادثة'),
-      Text('لونها من لون ${_s.chatTitle(chat)}، وتتغيّر عندك بس.', style: const TextStyle(fontSize: 13.5, color: C.muted)),
-      const SizedBox(height: 12),
-      GridView.count(
-        crossAxisCount: 3,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 8,
-        crossAxisSpacing: 8,
-        childAspectRatio: 1.1,
-        children: [
-          for (final w in walls)
-            InkWell(
-              borderRadius: BorderRadius.circular(18),
-              onTap: () async {
-                await Store.set('wp:${_s.me}:$chat', w.$1);
-                if (c.mounted) Navigator.pop(c);
-              },
-              child: Container(
-                decoration: BoxDecoration(color: C.bg, borderRadius: BorderRadius.circular(18), border: Border.all(color: w.$1 == cur ? C.brand : C.line, width: w.$1 == cur ? 2.5 : 1)),
-                child: ClipRRect(
+    (c, set) {
+      final cur = realWall(chat);
+      Widget tile(String k, String n, CustomPainter p, {bool plus = false, bool dark = false}) => InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () async {
+              if (plus && !await plusGate(c, focus: 'walls')) return;
+              await put(k);
+              if (c.mounted) Navigator.pop(c);
+            },
+            child: Container(
+              decoration: BoxDecoration(color: C.bg, borderRadius: BorderRadius.circular(18), border: Border.all(color: k == cur ? C.brand : C.line, width: k == cur ? 2.5 : 1)),
+              child: Stack(fit: StackFit.expand, children: [
+                ClipRRect(
                   borderRadius: BorderRadius.circular(17),
-                  child: CustomPaint(painter: WallPainter(w.$1, col), child: Center(child: Text(w.$2, style: const TextStyle(fontWeight: FontWeight.w700)))),
+                  child: CustomPaint(
+                    painter: p,
+                    child: plus
+                        ? Align(alignment: const Alignment(0, .82), child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2), decoration: BoxDecoration(color: dark ? const Color(0x80000000) : const Color(0xE6FFFFFF), borderRadius: BorderRadius.circular(99)), child: Text(n, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: dark ? Colors.white : C.ink))))
+                        : Center(child: Text(n, style: const TextStyle(fontWeight: FontWeight.w700))),
+                  ),
                 ),
-              ),
+                if (plus && !Plus.on) const Positioned(top: 7, left: 7, child: PlusDot(size: 19)),
+              ]),
             ),
-        ],
-      ),
-    ]),
+          );
+      Widget grid(double ar, List<Widget> l) => GridView.count(crossAxisCount: 3, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 8, crossAxisSpacing: 8, childAspectRatio: ar, children: l);
+      Future<void> pick() async {
+        if (!await plusGate(c, focus: 'walls')) return;
+        final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, maxHeight: 2400, imageQuality: 88);
+        if (x == null) return;
+        final b = await compute(_wallJpg, await x.readAsBytes());
+        if (b == null) {
+          if (c.mounted) toast(c, 'ما قدرنا نفتح الصورة');
+          return;
+        }
+        await file.writeAsBytes(b, flush: true);
+        await put('photo');
+        if (c.mounted) set(() {});
+      }
+
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _head(c, '🎨 خلفية المحادثة'),
+        Text('لونها من لون ${_s.chatTitle(chat)}، وتتغيّر عندك بس.', style: const TextStyle(fontSize: 13.5, color: C.muted)),
+        const SizedBox(height: 12),
+        grid(1.1, [for (final w in walls) tile(w.$1, w.$2, WallPainter(w.$1, col))]),
+        const SizedBox(height: 18),
+        const Row(children: [Text('خلفيات بلس', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)), SizedBox(width: 8), PlusTag()]),
+        const SizedBox(height: 10),
+        // صورة من الجهاز + التعتيم
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: cur == 'photo' ? C.brand : C.line, width: cur == 'photo' ? 2.5 : 1)),
+          child: Column(children: [
+            Row(children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: file.existsSync() && Plus.on ? Image.file(file, key: ValueKey(file.lastModifiedSync()), width: 48, height: 48, fit: BoxFit.cover) : Container(width: 48, height: 48, color: C.lav, child: const Icon(Icons.add_photo_alternate_rounded, color: C.brand)),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(child: Text('صورة من جهازك', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700))),
+              SizedBox(width: 92, child: Btn(file.existsSync() && Plus.on ? 'غيّرها' : 'اختر', small: true, line: true, onTap: pick)),
+            ]),
+            if (cur == 'photo') ...[
+              Row(children: [
+                const Text('التعتيم', style: TextStyle(fontSize: 13, color: C.muted)),
+                Expanded(child: Slider(value: wallDim(chat).clamp(0, .6), max: .6, activeColor: C.brand, onChanged: (v) => set(() => Store.set('wpd:${_s.me}:$chat', (v * 100).round() / 100)))),
+              ]),
+            ] else if (file.existsSync() && Plus.on)
+              TextButton(
+                onPressed: () async {
+                  await put('photo');
+                  if (c.mounted) Navigator.pop(c);
+                },
+                child: const Text('استخدمها', style: TextStyle(fontWeight: FontWeight.w700)),
+              ),
+          ]),
+        ),
+        const SizedBox(height: 10),
+        grid(.72, [for (final w in plusWalls) tile(w.$1, w.$2, ScenePainter(w.$1), plus: true, dark: w.$3)]),
+      ]);
+    },
   );
+}
+
+/// صورة الخلفية: أطول ضلع ١٦٠٠ عشان تبقى خفيفة
+Uint8List? _wallJpg(Uint8List b) {
+  var im = img.decodeImage(b);
+  if (im == null) return null;
+  im = img.bakeOrientation(im);
+  final k = min(1.0, 1600 / max(im.width, im.height));
+  if (k < 1) im = img.copyResize(im, width: (im.width * k).round(), interpolation: img.Interpolation.average);
+  return img.encodeJpg(im, quality: 84);
 }

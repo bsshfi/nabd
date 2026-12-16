@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show File, FileMode, Platform;
 import 'dart:ui' show ImageFilter;
 
 import 'package:cryptography_flutter/cryptography_flutter.dart';
@@ -11,12 +12,20 @@ import 'core/config.dart';
 import 'core/crypt.dart';
 import 'core/engine.dart';
 import 'core/ev.dart';
+import 'core/ios.dart';
 import 'core/push.dart';
 import 'core/remote.dart';
 import 'core/backup.dart';
 import 'core/state.dart';
 import 'core/store.dart';
+import 'plus/book.dart';
+import 'plus/effects.dart';
+import 'plus/lock.dart';
+import 'plus/plus.dart';
+import 'plus/report.dart';
+import 'plus/screen.dart';
 import 'screens/backup.dart';
+import 'screens/chat_extras.dart' show wallSheet;
 import 'screens/chat.dart';
 import 'screens/draw.dart';
 import 'screens/family_tools.dart';
@@ -37,11 +46,11 @@ Future<void> main() async {
   if (!const bool.fromEnvironment('DEMO')) WamdStats.start('nabd');
   FlutterCryptography.enable();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.dark, systemNavigationBarColor: Colors.transparent));
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.dark, statusBarBrightness: Brightness.light, systemNavigationBarColor: Colors.transparent));
   // نخفي أزرار التنقل تحت (ترجع بسحبة من تحت) ونخلي شريط الساعة فوق
   hideNavBar();
   // إذا سحب من تحت وطلعت أزرار النظام، نخفيها بعد ٣ ثواني (مثل الألعاب)
-  SystemChrome.setSystemUIChangeCallback((_) async {
+  if (Platform.isAndroid) SystemChrome.setSystemUIChangeCallback((_) async {
     if (DateTime.now().millisecondsSinceEpoch - _navHidAt < 1500) return;
     _navT?.cancel();
     _navT = Timer(const Duration(seconds: 3), hideNavBar);
@@ -51,6 +60,13 @@ Future<void> main() async {
   await S.I.load();
   S.I.start();
   runApp(const NabdApp());
+}
+
+/// وقت اللقطة: في السجل (أندرويد) وفي ملف داخل التطبيق (محاكي الآيفون)
+void _mark(String n) {
+  // ignore: avoid_print
+  print('NABDSHOT $n');
+  if (Platform.isIOS) File('${Store.mediaFile('x').parent.parent.path}/shot.txt').writeAsStringSync('$n\n', mode: FileMode.append, flush: true);
 }
 
 /// بيانات عرض ثابتة للقطات الشاشة الآلية (--dart-define=DEMO=true فقط)
@@ -63,10 +79,10 @@ Future<void> _seedDemo() async {
     'data': {
       'name': 'عائلة سالم',
       'members': {
-        'dad': {'name': 'بابا', 'kind': 'parent', 'g': 'm', 'av': {'ch': {'s': 2, 'h': 'short', 'hc': 0, 'hw': 'shmagh', 'o': 'thobe', 'e': 'smile', 'b': 3}, 'bg': '#E3E8EF'}, 'bd': '1988-03-10'},
-        'mom': {'name': 'ماما', 'kind': 'parent', 'g': 'f', 'av': {'ch': {'s': 1, 'h': 'long', 'hc': 0, 'hw': 'hijab', 'wc': 1, 'o': 'abaya', 'e': 'smile'}, 'bg': '#E6E0FA'}},
-        'k1': {'name': 'نورة', 'kind': 'child', 'g': 'f', 'av': {'ch': {'s': 1, 'h': 'long', 'hc': 1, 'hw': 'none', 'o': 'dress', 'oc': 6, 'e': 'grin'}, 'bg': '#FAD9E6'}, 'bd': _bdSoon()},
-        'k2': {'name': 'خالد', 'kind': 'child', 'g': 'm', 'av': {'ch': {'s': 1, 'h': 'short', 'hc': 0, 'hw': 'shmagh', 'o': 'thobe', 'e': 'grin'}, 'bg': '#DCEBFA'}, 'bd': '2019-06-01'},
+        'dad': {'name': 'بابا', 'kind': 'parent', 'g': 'm', 'av': {'ch': {'s': 2, 'h': 'short', 'hc': 0, 'hw': 'shmagh', 'o': 'thobe', 'e': 'smile', 'b': 3}, 'bg': '#E3E8EF', 'fr': 'gold'}, 'bd': '1988-03-10'},
+        'mom': {'name': 'ماما', 'kind': 'parent', 'g': 'f', 'av': {'ch': {'s': 1, 'h': 'long', 'hc': 0, 'hw': 'hijab', 'wc': 1, 'o': 'abaya', 'e': 'smile'}, 'bg': '#E6E0FA', 'fr': 'flowers'}},
+        'k1': {'name': 'نورة', 'kind': 'child', 'g': 'f', 'av': {'ch': {'s': 1, 'h': 'long', 'hc': 1, 'hw': 'none', 'o': 'dress', 'oc': 6, 'e': 'grin'}, 'bg': '#FAD9E6', 'fr': 'crown'}, 'bd': _bdSoon()},
+        'k2': {'name': 'خالد', 'kind': 'child', 'g': 'm', 'av': {'ch': {'s': 1, 'h': 'short', 'hc': 0, 'hw': 'shmagh', 'o': 'thobe', 'e': 'grin'}, 'bg': '#DCEBFA', 'fr': 'ball'}, 'bd': '2019-06-01'},
         'k3': {'name': 'فهد', 'kind': 'child', 'g': 'm', 'av': {'ch': {'s': 2, 'h': 'spiky', 'hc': 1, 'hw': 'cap', 'wc': 2, 'o': 'hoodie', 'oc': 3, 'e': 'laugh'}, 'bg': '#FFF0C2'}, 'bd': '2021-02-14'},
       },
       'order': ['dad', 'mom', 'k1', 'k2', 'k3'],
@@ -97,6 +113,9 @@ Future<void> _seedDemo() async {
     {'chat': 'p:dad:k1', 's': 'dad', 'k': 'voice', 'dur': 4.2, 'dt': 122},
     {'chat': 'p:dad:k1', 's': 'k1', 'k': 'text', 'text': 'تمام 👍 أنتظرك نلعب', 'dt': 124, 're': {'dad': '❤️'}},
     {'chat': 'p:dad:k1', 's': 'dad', 'k': 'text', 'text': 'أكيد يا بطلة 💪', 'dt': 125},
+    {'chat': 'p:dad:k1', 's': 'dad', 'k': 'text', 'text': 'ومبروك الامتياز! 🎉', 'dt': 126, 'ef': 'confetti'},
+    {'chat': 'g', 's': 'k1', 'k': 'draw', 'img': 'draw2', 'w': 900, 'h': 900, 'dt': 60, 're': {'mom': '⭐', 'dad': '⭐'}},
+    {'chat': 'g', 's': 'k1', 'k': 'draw', 'img': 'draw1', 'w': 900, 'h': 1100, 'dt': 70, 're': {'dad': '⭐'}},
     {'chat': 'p:dad:k2', 's': 'k2', 'k': 'draw', 'img': 'draw2', 'w': 900, 'h': 900, 'dt': 150, 're': {'dad': '⭐'}},
     {'chat': 'p:dad:k2', 's': 'dad', 'k': 'text', 'text': 'سيارة سريعة 🏎️ شاطر', 'dt': 151},
     {'chat': 'p:dad:k2', 's': 'k2', 'k': 'text', 'text': 'شكراً بابا 😍', 'dt': 170},
@@ -112,6 +131,8 @@ Future<void> _seedDemo() async {
       'st': mine ? {for (final o in ['mom', 'k1', 'k2', 'k3']) o: 2} : {}, 'r': mine || !last ? ['dad'] : [],
       if (x['text'] != null) 'text': x['text'],
       if (x['re'] != null) 're': x['re'],
+      if (x['ef'] != null) 'ef': x['ef'],
+      if (x['ef'] != null) 'efp': 1,
     };
     if (x['k'] == 'voice') {
       m['dur'] = x['dur'];
@@ -177,6 +198,8 @@ class _RootState extends State<Root> {
   void initState() {
     super.initState();
     s.addListener(_r);
+    s.addListener(IosBridge.sync);
+    IosBridge.sync();
     s.onLost = () {
       s.leave();
       final c = navKey.currentContext;
@@ -187,6 +210,7 @@ class _RootState extends State<Root> {
   @override
   void dispose() {
     s.removeListener(_r);
+    s.removeListener(IosBridge.sync);
     super.dispose();
   }
 
@@ -222,12 +246,15 @@ class _ShellState extends State<Shell> {
     };
     Push.onOpen = _openPush;
     if (Backup.pending != null) WidgetsBinding.instance.addPostFrameCallback((_) => _restorePending());
+    Plus.I.start();
     if (!Config.demo) Push.init().then((_) => Push.register()).then((_) => Push.ready());
     if (Config.demo) {
       _demoTour();
     } else {
+      IosBridge.badge(0);
       _life = AppLifecycleListener(onResume: () {
         hideNavBar();
+        IosBridge.badge(0);
         Remote.check(context);
       });
       WidgetsBinding.instance.addPostFrameCallback((_) => Remote.check(context));
@@ -257,51 +284,119 @@ class _ShellState extends State<Shell> {
     await Future.delayed(const Duration(seconds: 14));
     Future<void> step(String n) async {
       await Future.delayed(const Duration(seconds: 4));
-      // ignore: avoid_print
-      print('NABDSHOT $n');
+      _mark(n);
       await Future.delayed(const Duration(seconds: 3));
     }
 
-    await step('home');
-    for (final c in ['g', 'p:dad:k1', 'p:dad:k2']) {
-      navKey.currentState?.push(MaterialPageRoute(builder: (_) => ChatScreen(chat: c)));
-      await step('chat-${c.replaceAll(':', '_')}');
-      navKey.currentState?.pop();
+    void push(Widget w) => navKey.currentState?.push(MaterialPageRoute(builder: (_) => w));
+    void pop() => navKey.currentState?.pop();
+    Future<void> shot(String n, Widget w) async {
+      push(w);
+      await step(n);
+      pop();
       await Future.delayed(const Duration(seconds: 1));
     }
-    for (final d in ['page', 'trace', 'lesson']) {
-      navKey.currentState?.push(MaterialPageRoute(builder: (_) => DrawScreen(chat: 'g', demo: d)));
-      await step('draw-$d');
-      navKey.currentState?.pop();
-      await Future.delayed(const Duration(seconds: 1));
+
+    final sm = const bool.fromEnvironment('PLUS_ONLY');
+    // قبل الشراء: شاشة بلس بالسعر العادي، وبعرض العيد
+    Plus.demoOn = false;
+    s.refresh();
+    await step('home');
+    await shot('plus-buy', const PlusScreen());
+    Plus.demoOffer = PlusOffer('عرض العيد', 'عيدكم مبارك', '🌙', DateTime.now().millisecondsSinceEpoch + 5 * 86400000, 19.99);
+    Plus.demoPrice = 9.99;
+    await shot('plus-offer', const PlusScreen());
+    if (mounted) setState(() => tab = 4);
+    await step('settings');
+    Plus.demoOffer = null;
+    Plus.demoPrice = 19.99;
+    // الطفل: بدون سعر ولا شراء
+    s.me = 'k1';
+    s.devMembers = ['k1'];
+    s.devTrusted = ['k1'];
+    s.refresh();
+    await Future.delayed(const Duration(seconds: 1));
+    if (navKey.currentContext case final c?) plusGate(c);
+    await step('plus-kid');
+    pop();
+    s.me = 'dad';
+    s.devMembers = ['dad'];
+    s.devTrusted = ['dad'];
+    // بعد ما يفتح
+    Plus.demoOn = true;
+    await Store.set('wp:dad:g', 'sahra');
+    await Store.set('wp:dad:p:dad:k1', 'rawda');
+    await Store.set('wp:dad:p:dad:k2', 'ramadan');
+    await Store.set('lk:dad:p:dad:mom', true);
+    s.refresh();
+    if (mounted) setState(() => tab = 0);
+    await step('home-plus');
+    await shot('plus-on', const PlusScreen());
+    push(const ChatScreen(chat: 'g'));
+    await step('chat-sahra');
+    if (navKey.currentContext case final c?) {
+      wallSheet(c, 'g');
+      await step('walls');
+      pop();
+      playEffect(c, 'eid');
+      await Future.delayed(const Duration(milliseconds: 1300));
+      _mark('fx-eid');
+      await Future.delayed(const Duration(seconds: 5));
+    }
+    pop();
+    await Store.set('bubC:dad', 'olive');
+    await Store.set('chF:dad', 'baloo');
+    s.refresh();
+    push(const ChatScreen(chat: 'p:dad:k1'));
+    await step('chat-rawda');
+    if (navKey.currentContext case final c?) playEffect(c, 'confetti');
+    await Future.delayed(const Duration(milliseconds: 1000));
+    _mark('fx-confetti');
+    await Future.delayed(const Duration(seconds: 5));
+    pop();
+    await shot('chat-ramadan', const ChatScreen(chat: 'p:dad:k2'));
+    if (navKey.currentContext case final c?) {
+      styleSheet(c);
+      await step('style');
+      pop();
+      frameSheet(c);
+      await step('frames');
+      pop();
+      lockSheet(c);
+      await step('lock');
+      pop();
+    }
+    await shot('book', BookScreen(unlock: () async => true));
+    await shot('week', const WeekScreen());
+    await shot('draw-page', const DrawScreen(chat: 'g', demo: 'page'));
+    if (!sm) {
+      for (final d in ['trace', 'lesson']) {
+        await shot('draw-$d', DrawScreen(chat: 'g', demo: d));
+      }
     }
     for (var i = 1; i < 5; i++) {
       if (mounted) setState(() => tab = i);
       await step('tab$i');
     }
-    navKey.currentState?.push(MaterialPageRoute(builder: (_) => const BackupScreen()));
-    await step('backup');
-    navKey.currentState?.pop();
-    if (mounted) setState(() => tab = 4);
-    await Future.delayed(const Duration(seconds: 1));
-    final pc = navKey.currentContext;
-    if (pc != null) {
-      portraitSheet(pc);
-      await step('portrait');
-      navKey.currentState?.pop();
-      groupSheet(pc);
-      await step('group');
-      navKey.currentState?.pop();
+    await shot('backup', const BackupScreen());
+    if (!sm) {
+      if (mounted) setState(() => tab = 4);
+      await Future.delayed(const Duration(seconds: 1));
+      if (navKey.currentContext case final pc?) {
+        portraitSheet(pc);
+        await step('portrait');
+        pop();
+        groupSheet(pc);
+        await step('group');
+        pop();
+      }
+      if (mounted) setState(() => tab = 0);
+      for (final x in [('buy', const BuyScreen()), ('tasks', const TasksScreen()), ('rewards', const RewardsScreen())]) {
+        await shot(x.$1, x.$2);
+      }
     }
     if (mounted) setState(() => tab = 0);
-    for (final x in [('buy', const BuyScreen()), ('tasks', const TasksScreen()), ('rewards', const RewardsScreen())]) {
-      navKey.currentState?.push(MaterialPageRoute(builder: (_) => x.$2));
-      await step(x.$1);
-      navKey.currentState?.pop();
-    }
-    if (mounted) setState(() => tab = 0);
-    // ignore: avoid_print
-    print('NABDSHOT done');
+    _mark('done');
   }
 
   @override
@@ -315,6 +410,7 @@ class _ShellState extends State<Shell> {
 
   /// فتح من إشعار
   Future<void> _openPush(String p) async {
+    if (p.isEmpty) return;
     if (p.startsWith('ev:')) {
       navKey.currentState?.popUntil((r) => r.isFirst);
       _openEv(p.substring(3));
@@ -329,7 +425,7 @@ class _ShellState extends State<Shell> {
         await s.setMe(who.first);
       }
       navKey.currentState?.popUntil((r) => r.isFirst);
-      navKey.currentState?.push(MaterialPageRoute(builder: (_) => ChatScreen(chat: chat)));
+      _go(chat);
     } else if (p.startsWith('nudge:')) {
       try {
         final d = Map<String, dynamic>.from(jsonDecode(p.substring(6)) as Map);
@@ -338,6 +434,12 @@ class _ShellState extends State<Shell> {
         if (c != null) NudgeIn.show(c, d);
       } catch (_) {}
     }
+  }
+
+  /// فتح محادثة (المقفولة تطلب البصمة أول)
+  void _go(String chat) {
+    final c = navKey.currentContext;
+    if (c != null) openLocked(c, chat, () => navKey.currentState?.push(MaterialPageRoute(builder: (_) => ChatScreen(chat: chat))));
   }
 
   void _switch() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const Picker(all: false)));
@@ -420,7 +522,7 @@ class _ShellState extends State<Shell> {
           child: GestureDetector(
             onTap: () {
               e.remove();
-              if (s.chatsFor(s.me).contains(m['chat'])) navKey.currentState?.push(MaterialPageRoute(builder: (_) => ChatScreen(chat: m['chat'])));
+              if (s.chatsFor(s.me).contains(m['chat'])) _go(m['chat'] as String);
             },
             child: Container(
               padding: const EdgeInsets.all(10),
@@ -431,7 +533,7 @@ class _ShellState extends State<Shell> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('${s.nm(m['s'])}${m['chat'] == 'g' ? ' · ${s.grp['name']}' : ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    Text(m['k'] == 'text' ? ((m['text'] as String?) ?? '') : (kindLabel[m['k']] ?? ''), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, color: C.muted)),
+                    Text(chatLocked(m['chat'] as String) ? 'رسالة جديدة 🔒' : m['k'] == 'text' ? ((m['text'] as String?) ?? '') : (kindLabel[m['k']] ?? ''), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, color: C.muted)),
                   ]),
                 ),
               ]),
@@ -545,6 +647,7 @@ class _TabBar extends StatelessWidget {
 Timer? _navT;
 int _navHidAt = 0;
 void hideNavBar() {
+  if (!Platform.isAndroid) return; // الآيفون ما فيه أزرار تنقّل
   _navHidAt = DateTime.now().millisecondsSinceEpoch;
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: [SystemUiOverlay.top]);
 }

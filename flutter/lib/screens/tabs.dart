@@ -12,6 +12,9 @@ import '../core/config.dart';
 import '../core/remote.dart';
 import '../core/state.dart';
 import '../core/store.dart';
+import '../plus/book.dart';
+import '../plus/screen.dart';
+import '../plus/style.dart' show PlusTag;
 import '../theme.dart';
 import '../widgets/av.dart';
 import '../widgets/member_form.dart';
@@ -77,6 +80,12 @@ class _GalleryState extends State<Gallery> {
     final st = widget.starsOnly;
     return ListView(padding: EdgeInsets.only(bottom: 110 + MediaQuery.of(context).padding.bottom), children: [
       pageHead(context, st ? '⭐ معرض النجوم' : '🖼️ ألبوم العائلة', sub: st ? 'كل رسمة أو صورة أخذت نجمة تنحفظ هنا للأبد، حتى لو انمسحت المحادثة.' : 'كل الصور والرسومات من محادثاتك'),
+      // ✚ كتاب الرسومات
+      if (!st && items.any((m) => m['k'] == 'draw'))
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: _plusBtn('📖 اجمع الرسومات في كتاب', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BookScreen(unlock: () => plusGate(context, focus: 'book'))))),
+        ),
       if (loaded && items.isEmpty)
         Padding(
           padding: const EdgeInsets.all(16),
@@ -95,7 +104,7 @@ class _GalleryState extends State<Gallery> {
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: .82),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: MediaQuery.sizeOf(context).width >= 700 ? 4 : 2, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: .82),
           itemCount: items.length,
           itemBuilder: (_, i) {
             final m = items[i];
@@ -123,6 +132,20 @@ class _GalleryState extends State<Gallery> {
   }
 }
 
+/// زر ميزة من نبض بلس
+Widget _plusBtn(String t, VoidCallback f) => Material(
+      color: C.lav2,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: f,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 16),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [Text(t, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: C.brand)), const SizedBox(width: 8), const PlusTag()]),
+        ),
+      ),
+    );
+
 /// شخصيتي: صورتي واسمي وتبديل الشخص
 class MeTab extends StatelessWidget {
   final VoidCallback onSwitch;
@@ -146,6 +169,10 @@ class MeTab extends StatelessWidget {
             if (bd != null) Text(bd.days == 0 ? '🎂 اليوم عيد ميلادك!' : '🎈 عيد ميلادك بعد ${bd.days} يوم', style: const TextStyle(color: C.muted, fontSize: 13.5)),
             const SizedBox(height: 14),
             Btn('✏️ عدّل شخصيتي', onTap: () => editMe(context)),
+            const SizedBox(height: 10),
+            _plusBtn('🖼️ إطار صورتي', () => frameSheet(context)),
+            const SizedBox(height: 8),
+            _plusBtn('🫧 شكل محادثاتي', () => styleSheet(context)),
           ]),
         ),
       ),

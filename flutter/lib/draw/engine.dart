@@ -50,6 +50,9 @@ const kBrushes = [
   ['pen', '✏️', 'قلم'], ['crayon', '🖍️', 'شمع'], ['glitter', '✨', 'لمعة'], ['spray', '💨', 'بخاخ'], ['water', '💧', 'مائي'], ['pattern', '⭐', 'رشّة أشكال'],
   ['rainbow', '🌈', 'قوس قزح'], ['glow', '💡', 'نيون'], ['fill', '🪣', 'تعبئة'], ['shape', '🔷', 'أشكال'], ['erase', '🧽', 'ممحاة'],
 ];
+/// ✚ فُرش نبض بلس (اللي ما عنده بلس يشوفها في الرسمة عادي، لأن الرسمة تنرسل صورة)
+const kPlusBrushes = [['sadu', '🪢', 'سدو'], ['bubble', '🫧', 'فقاعات'], ['vine', '🌷', 'أغصان']];
+bool isPlusBrush(String? b) => kPlusBrushes.any((x) => x[0] == b);
 const kPats = [['star', '⭐'], ['heart', '❤️'], ['flower', '🌸'], ['dot', '⚪'], ['rb', '🌈']];
 const kShapes = [['circle', '⚪', 'دائرة'], ['rect', '⬜', 'مربع'], ['star', '⭐', 'نجمة'], ['heart', '❤️', 'قلب'], ['tri', '🔺', 'مثلث'], ['line', '➖', 'خط']];
 const kSizes = [.012, .026, .05, .09];
@@ -342,7 +345,13 @@ class DEngine {
             ..quadraticBezierTo(sx, sy, sx, sy - z);
           ctx.drawPath(p, pa);
         });
-      } else if (b2 == 'pattern') {
+      } else if (b2 == 'pattern' || isPlusBrush(b2)) {
+        if (b2 == 'sadu') {
+          line(Color.lerp(col, const Color(0xFF1A1010), .62)!, lw);
+          line(col, lw * .78);
+        } else if (b2 == 'vine') {
+          line(const Color(0xFF58A14E), max(1.5, lw * .2));
+        }
         if (o._d == null || o._dW != W) {
           o._d = [0];
           o._dW = W;
@@ -351,10 +360,14 @@ class DEngine {
         for (var q = dd.length; q < P.length; q++) {
           dd.add(dd[q - 1] + sqrt(pow((P[q].dx - P[q - 1].dx) * w, 2) + pow((P[q].dy - P[q - 1].dy) * h, 2)));
         }
-        final gap = lw * 2.6, d0 = i > 0 ? dd[i - 1] : 0.0, d1 = dd[i];
+        final gap = lw * (b2 == 'sadu' ? .92 : b2 == 'bubble' ? 1.15 : b2 == 'vine' ? 1.35 : 2.6), d0 = i > 0 ? dd[i - 1] : 0.0, d1 = dd[i];
         for (var n = i > 0 ? (d0 / gap).floor() + 1 : 0; n * gap <= d1 && (i > 0 ? d1 > d0 : n == 0); n++) {
           final t = i > 0 ? (n * gap - d0) / (d1 - d0) : 0.0, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t, R2 = rng(n * 31 + o.sd);
           final cl = o.pt == 'rb' ? _hsl((n * 47 + o.sd) % 360, .9, .58) : col, z = lw * (.8 + R2() * .5);
+          if (b2 != 'pattern') {
+            _plusStamp(ctx, b2!, n, Offset(x, y), lw, col, atan2(y1 - y0, x1 - x0), R2);
+            continue;
+          }
           ctx.save();
           ctx.translate(x, y);
           ctx.rotate((R2() - .5) * 1.2);
@@ -365,6 +378,36 @@ class DEngine {
         line(col, lw);
       }
     }
+  }
+
+  /// ختم فُرش بلس على طول الخط: معيّنات السدو · فقاعات · أوراق وورد
+  static void _plusStamp(Canvas c, String b, int n, Offset o, double lw, Color col, double ang, double Function() r) {
+    c.save();
+    c.translate(o.dx, o.dy);
+    if (b == 'sadu') {
+      c.rotate(ang);
+      final z = lw * .34;
+      Path dia(double k) => Path()..moveTo(-z * k * 1.15, 0)..lineTo(0, -z * k)..lineTo(z * k * 1.15, 0)..lineTo(0, z * k)..close();
+      c.drawPath(dia(1), Paint()..color = const Color(0xFFFFF6EA));
+      c.drawPath(dia(.5), Paint()..color = n.isEven ? const Color(0xFFE08A2C) : const Color(0xFF241515));
+    } else if (b == 'bubble') {
+      final z = lw * (.28 + r() * .5), q = Offset((r() - .5) * lw * .9, (r() - .5) * lw * .9);
+      c.drawCircle(q, z, Paint()..color = col.withValues(alpha: .2));
+      c.drawCircle(q, z, Paint()..style = PaintingStyle.stroke..strokeWidth = max(1, z * .16)..color = col.withValues(alpha: .85));
+      c.drawCircle(q + Offset(-z * .36, -z * .38), z * .2, Paint()..color = const Color(0xE6FFFFFF));
+    } else {
+      c.rotate(ang);
+      final up = n.isEven ? -1.0 : 1.0;
+      if (n % 3 == 1) {
+        c.drawPath(shapePath('flower', 0, up * lw * .18, lw * .52), Paint()..color = col);
+        c.drawCircle(Offset(0, up * lw * .18), lw * .2, Paint()..color = const Color(0xFFFFE08A));
+      } else {
+        c.translate(0, up * lw * .3);
+        c.rotate(up * .75);
+        c.drawOval(Rect.fromCenter(center: Offset(lw * .24, 0), width: lw * .8, height: lw * .36), Paint()..color = n.isEven ? const Color(0xFF6DB860) : const Color(0xFF4C9A48));
+      }
+    }
+    c.restore();
   }
 
   void shape(Canvas ctx, DOp o) {

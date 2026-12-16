@@ -1,7 +1,7 @@
 name: nabd
 description: "نبض | NABD — تواصل العائلة فقط"
 publish_to: 'none'
-version: 5.0.0+100
+version: 6.0.0+100
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -33,6 +33,10 @@ dependencies:
   permission_handler: ">=11.3.0 <13.0.0"
   google_sign_in: ^6.2.2
   file_picker: ">=8.1.0 <11.0.0"
+  # ✚ نبض بلس
+  in_app_purchase: ^3.2.0
+  in_app_purchase_android: ">=0.4.0 <1.0.0"
+  local_auth: ">=3.0.0 <4.0.0"
 
 dev_dependencies:
   flutter_launcher_icons: ^0.14.1
@@ -66,6 +70,24 @@ flutter:
           weight: 700
         - asset: assets/fonts/BalooBhaijaan2-800.ttf
           weight: 800
+    # ✚ خطوط نبض بلس (رخصة OFL)
+    - family: Amiri
+      fonts:
+        - asset: assets/fonts/Amiri-Regular.ttf
+        - asset: assets/fonts/Amiri-Bold.ttf
+          weight: 700
+    - family: Ruqaa
+      fonts:
+        - asset: assets/fonts/ArefRuqaa-Regular.ttf
+    - family: Lemonada
+      fonts:
+        - asset: assets/fonts/Lemonada-Medium.ttf
+    - family: Messiri
+      fonts:
+        - asset: assets/fonts/ElMessiri-Medium.ttf
+    - family: Rakkas
+      fonts:
+        - asset: assets/fonts/Rakkas-Regular.ttf
 
 flutter_launcher_icons:
   android: true

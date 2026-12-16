@@ -21,6 +21,8 @@ import '../core/engine.dart';
 import '../core/state.dart';
 import '../core/store.dart';
 import '../draw/engine.dart';
+import '../plus/screen.dart';
+import '../plus/style.dart' show PlusDot;
 import '../theme.dart';
 import '../widgets/av.dart';
 import '../widgets/icons.dart';
@@ -444,10 +446,10 @@ class _DrawState extends State<DrawScreen> {
       E.ops.add(o);
       await E.commit(o);
     }
-    final brushes = ['crayon', 'glitter', 'rainbow', 'glow', 'pattern', 'spray', 'water'];
+    final brushes = ['sadu', 'bubble', 'vine', 'glitter', 'rainbow', 'glow', 'pattern'];
     final cols = ['#E53935', '#7E57C2', '#000000', '#00E5FF', '#F28AB2', '#23854D', '#2F6FDB'];
     for (var b = 0; b < brushes.length; b++) {
-      final y = .80 + b * .028, pts = <Offset>[];
+      final y = .79 + b * .032, pts = <Offset>[];
       for (var i = 0; i <= 30; i++) {
         pts.add(Offset(.06 + i / 30 * .88, y + sin(i / 4 + b) * .008));
       }
@@ -784,7 +786,9 @@ class _DrawState extends State<DrawScreen> {
     setState(() {});
   }
 
-  void _setTool(String t) {
+  Future<void> _setTool(String t) async {
+    if (isPlusBrush(t) && !await plusGate(context, focus: 'brush')) return;
+    if (!mounted) return;
     setState(() => tool = t);
     _Snd.pop(600);
   }
@@ -1384,7 +1388,7 @@ class _DrawState extends State<DrawScreen> {
         SizedBox(
           height: 62,
           child: ListView(scrollDirection: Axis.horizontal, children: [
-            for (final b in kBrushes)
+            for (final b in [...kBrushes, ...kPlusBrushes])
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 3),
                 child: GestureDetector(
@@ -1394,10 +1398,12 @@ class _DrawState extends State<DrawScreen> {
                     width: 62,
                     transform: Matrix4.translationValues(0, tool == b[0] ? -1 : 0, 0),
                     decoration: BoxDecoration(color: tool == b[0] ? C.brandSoft : C.bg, borderRadius: BorderRadius.circular(16), border: Border.all(color: tool == b[0] ? C.brand : Colors.transparent, width: 2)),
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                      if (isPlusBrush(b[0])) const Positioned(top: -3, left: -3, child: PlusDot(size: 17)),
+                      Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                       Text(b[1], style: const TextStyle(fontSize: 23, height: 1.15)),
                       Text(b[2], maxLines: 1, overflow: TextOverflow.fade, softWrap: false, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: tool == b[0] ? C.ink : C.muted)),
-                    ]),
+                    ])]),
                   ),
                 ),
               ),

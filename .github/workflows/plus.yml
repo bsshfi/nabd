@@ -1,0 +1,112 @@
+# ✚ نبض بلس — بناء تجريبي على فرع plus فقط: فحص الكود، لقطات من محاكي أندرويد وآيفون وآيباد، ونسخ للتجربة.
+# ما ينشر شي: لا الموقع، ولا رابط الـAPK، ولا Google Play. النتائج ملفات مرفقة بالتشغيل نفسه.
+name: Nabd Plus (test)
+
+on:
+  push:
+    branches: [plus]
+  workflow_dispatch:
+
+concurrency:
+  group: plus
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  VER: 6.0.0
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: flutter } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - name: تجهيز
+        run: |
+          python3 tool/prep.py
+          flutter create --org com.wamdarc --project-name nabd --platforms android .
+          rm -rf test
+          python3 tool/patch_android.py
+          flutter pub get
+          dart run flutter_launcher_icons
+      - name: فحص الكود
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: نسخة التجربة APK
+        run: |
+          flutter build apk --release --build-number=$((600 + GITHUB_RUN_NUMBER)) --build-name=$VER
+          cp build/app/outputs/flutter-apk/app-release.apk nabd-plus-test.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: nabd-plus-apk, path: flutter/nabd-plus-test.apk, retention-days: 14 }
+      - name: نسخة العرض
+        run: flutter build apk --release --build-number=999 --build-name=$VER --dart-define=DEMO=true
+      - name: KVM
+        working-directory: .
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: اللقطات
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          working-directory: flutter
+          script: bash tool/shots.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots-android, path: flutter/shots, retention-days: 14 }
+
+  ios:
+    runs-on: macos-latest
+    defaults: { run: { working-directory: flutter } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - name: اختبار نص إشعار الآيفون (فك التشفير)
+        run: |
+          mkdir -p /tmp/nt && cp tool/ios/NabdNotify/NabdText.swift /tmp/nt/ && cp tool/ios/main_test.swift /tmp/nt/main.swift
+          cd /tmp/nt && swiftc NabdText.swift main.swift -o nt && ./nt
+      - name: تجهيز
+        run: |
+          python3 tool/prep.py
+          python3 -c "import shutil; shutil.copy('../privacy.html','assets/brand/privacy.html')"
+          flutter create --org com.wamdarc --project-name nabd --platforms ios .
+          rm -rf test
+          python3 tool/patch_ios.py
+          flutter pub get
+          dart run flutter_launcher_icons
+      - name: بناء المحاكي (نسخة العرض)
+        run: |
+          flutter build ios --simulator --debug --dart-define=DEMO=true
+          ls build/ios/iphonesimulator
+      - name: لقطات الآيفون
+        run: bash tool/shots_ios.sh build/ios/iphonesimulator/Runner.app "iPhone 17 Pro Max" shots/iphone || bash tool/shots_ios.sh build/ios/iphonesimulator/Runner.app "Pro Max" shots/iphone
+      - name: لقطات الآيباد
+        run: bash tool/shots_ios.sh build/ios/iphonesimulator/Runner.app "iPad Pro 13" shots/ipad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots-ios, path: flutter/shots, retention-days: 14 }
+      - name: نسخة تجربة للآيفون (بدون توقيع)
+        run: |
+          flutter build ios --release --no-codesign --build-number=$((600 + GITHUB_RUN_NUMBER)) --build-name=$VER
+          mkdir -p Payload && cp -R build/ios/iphoneos/Runner.app Payload/ && zip -qr nabd-iphone-test.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: nabd-iphone-ipa, path: flutter/nabd-iphone-test.ipa, retention-days: 14 }
+      - name: فحص نسخة المتجر (مع ملحق الإشعارات)
+        run: |
+          rm -rf ios build && flutter create --org com.wamdarc --project-name nabd --platforms ios . && rm -rf test
+          NABD_STORE=1 BN=$((600 + GITHUB_RUN_NUMBER)) python3 tool/patch_ios.py
+          ruby tool/ios/extension.rb
+          flutter pub get
+          flutter build ios --release --no-codesign --build-number=$((600 + GITHUB_RUN_NUMBER)) --build-name=$VER
+          ls build/ios/iphoneos/Runner.app/PlugIns

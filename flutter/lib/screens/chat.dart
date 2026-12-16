@@ -15,8 +15,14 @@ import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
 import '../core/api.dart';
+import '../core/share.dart';
 import '../core/state.dart';
 import '../core/store.dart';
+import '../plus/effects.dart';
+import '../plus/plus.dart';
+import '../plus/screen.dart';
+import '../plus/style.dart';
+import '../plus/walls.dart';
 import '../theme.dart';
 import '../widgets/av.dart';
 import '../widgets/icons.dart';
@@ -103,6 +109,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       player.stop();
       if (mounted) setState(() => playing = null);
     } else {
+      _runFx();
       _markRead();
     }
   }
@@ -140,7 +147,23 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       s.lastError = null;
     }
     if (grew) _toBottom();
+    _runFx();
     _markRead();
+  }
+
+  /// ✚ آخر رسالة وصلت بمؤثر وما انشافت: نشغّله مرة وحدة
+  void _runFx() {
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+    String? k;
+    for (final m in ms) {
+      if (m['ef'] == null || m['s'] == s.me || m['efp'] != null) continue;
+      m['efp'] = 1;
+      Store.put(m);
+      if (DateTime.now().millisecondsSinceEpoch - ((m['t'] as num?) ?? 0) < 7 * 86400000) k = '${m['ef']}';
+    }
+    if (k == null) return;
+    final e = k;
+    Future.delayed(const Duration(milliseconds: 450), () => mounted ? playEffect(context, e) : null);
   }
 
   void _markRead() {
@@ -155,12 +178,23 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   /* ---------------- الإرسال ---------------- */
-  void _sendText([String? q]) {
+  void _sendText([String? q, String? ef]) {
     final v = (q ?? _txt.text).trim();
     if (v.isEmpty) return;
     if (q == null) _txt.clear();
     HapticFeedback.selectionClick();
-    s.send(chat, 'text', text: v);
+    s.send(chat, 'text', text: v, extra: {if (ef != null) 'ef': ef});
+    if (ef != null) playEffect(context, ef);
+  }
+
+  /// ✚ نختار المؤثر ونشوفه، وبعدين نرسل
+  Future<void> _sendFx() async {
+    final v = _txt.text.trim();
+    if (v.isEmpty) return;
+    _focus.unfocus();
+    final k = await effectSheet(context, v);
+    if (k == null || !mounted || !await plusGate(context, focus: 'fx') || !mounted) return;
+    _sendText(null, k);
   }
 
   Future<void> _photo() async {
@@ -180,7 +214,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       ),
     );
     if (src == null) return;
-    final x = await ImagePicker().pickImage(source: src);
+    // الآيفون يعطي HEIC، فنطلبها مصغّرة عشان تجينا JPEG
+    final x = await ImagePicker().pickImage(source: src, maxWidth: 2400, maxHeight: 2400, imageQuality: 92);
     if (x == null || !mounted) return;
     final r = await compute(_compress, await x.readAsBytes());
     if (r == null) {
@@ -337,8 +372,25 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       pos = Duration.zero;
       total = Duration(milliseconds: (((m['dur'] as num?) ?? 0) * 1000).round());
     });
-    await player.play(DeviceFileSource(f.path, mimeType: (m['mime'] as String?)?.split(';').first));
+    try {
+      await player.play(DeviceFileSource(await _audioPath(f, '${m['mime'] ?? ''}'), mimeType: (m['mime'] as String?)?.split(';').first));
+    } catch (_) {
+      if (mounted) {
+        setState(() => playing = null);
+        toast(context, 'ما قدرنا نشغّل هذا الصوت على جهازك');
+      }
+      return;
+    }
     s.listened(m);
+  }
+
+  /// الآيفون ما يشغّل ملف صوت بدون امتداد، فنجهّز له نسخة بامتدادها الصحيح
+  static Future<String> _audioPath(File f, String mime) async {
+    if (!Platform.isIOS) return f.path;
+    final ext = mime.contains('wav') ? 'wav' : mime.contains('mpeg') ? 'mp3' : mime.contains('webm') || mime.contains('ogg') ? 'webm' : 'm4a';
+    final o = File('${(await getTemporaryDirectory()).path}/v_${f.uri.pathSegments.last}.$ext');
+    if (!o.existsSync() || o.lengthSync() != f.lengthSync()) await f.copy(o.path);
+    return o.path;
   }
 
   /* ---------------- الواجهة ---------------- */
@@ -401,10 +453,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         if (!grp && other != null) NudgeCard(other),
         // الرسائل
         Expanded(
-          child: CustomPaint(
-            painter: WallPainter(wallOf(chat), wallColor(chat)),
+          child: ChatWall(
+            chat: chat,
             child: ms.isEmpty
-                ? const Center(child: Text('ابدأوا السوالف 👋', style: TextStyle(color: C.muted, fontSize: 16)))
+                ? Center(child: Text('ابدأوا السوالف 👋', style: TextStyle(color: _dark ? Colors.white : C.muted, fontSize: 16)))
                 : NotificationListener<ScrollNotification>(
                   onNotification: (n) {
                     if (n is ScrollUpdateNotification) _onScrollDay();
@@ -413,6 +465,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   child: Stack(key: _listKey, children: [
                   ListView.builder(
                     controller: _scroll,
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
                     itemCount: ms.length,
                     itemBuilder: (_, i) {
@@ -500,6 +553,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         child: InkWell(customBorder: const CircleBorder(), onTap: onTap, child: SizedBox(width: 44, height: 44, child: Center(child: child))),
       );
 
+  /// خلفية غامقة (بلس)؟ نخلي الأسماء والأوقات فاتحة
+  bool get _dark => wallDark(chat);
+  Color get _metaC => _dark ? const Color(0xE6FFFFFF) : wallBusy(chat) ? const Color(0xFF5C5574) : C.soft;
+
   Widget _msg(Map<String, dynamic> m, int i) {
     final mine = m['s'] == s.me, group = chat == 'g';
     final sc = hex(s.colorOf(m['s']));
@@ -527,16 +584,21 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
     final sched = m['sched'] != null && m['out'] != null;
     final meta = Row(mainAxisSize: MainAxisSize.min, children: [
-      Text(sched ? '⏰ تنرسل ${fmtDay((m['sched'] as num).toInt())} ${fmtTime((m['sched'] as num).toInt())}' : fmtTime((m['t'] as num).toInt()), style: const TextStyle(fontSize: 11, color: C.soft)),
-      if (mine && !sched) ...[const SizedBox(width: 4), Tick(m: m), Text(_voiceNote(m), style: const TextStyle(fontSize: 11, color: C.soft))],
+      Text(sched ? '⏰ تنرسل ${fmtDay((m['sched'] as num).toInt())} ${fmtTime((m['sched'] as num).toInt())}' : fmtTime((m['t'] as num).toInt()), style: TextStyle(fontSize: 11, color: _metaC)),
+      if (mine && !sched) ...[const SizedBox(width: 4), Tick(m: m, light: _dark), Text(_voiceNote(m), style: TextStyle(fontSize: 11, color: _metaC))],
+      if (m['ef'] != null)
+        GestureDetector(
+          onTap: () => playEffect(context, '${m['ef']}'),
+          child: Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: Text('${effectE('${m['ef']}')} إعادة', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: _dark ? Colors.white : C.brand))),
+        ),
     ]);
     final col = Column(crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start, children: [
-      if (!mine && group && !prevSame) Padding(padding: const EdgeInsets.only(bottom: 2, right: 4), child: Text(s.nm(m['s']), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: sc))),
+      if (!mine && group && !prevSame) Padding(padding: const EdgeInsets.only(bottom: 2, right: 4), child: Text(s.nm(m['s']), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _dark ? Color.lerp(sc, Colors.white, .72) : sc))),
       // ↪️ رسالة محوّلة
       if (m['fw'] != null)
         Padding(
           padding: const EdgeInsets.fromLTRB(6, 0, 6, 2),
-          child: Text('↪️ ${m['fw'] == s.me ? 'محوّلة' : 'من ${s.nm(m['fw'])}'}', style: const TextStyle(fontSize: 12, color: C.muted, fontStyle: FontStyle.italic)),
+          child: Text('↪️ ${m['fw'] == s.me ? 'محوّلة' : 'من ${s.nm(m['fw'])}'}', style: TextStyle(fontSize: 12, color: _dark ? Colors.white70 : C.muted, fontStyle: FontStyle.italic)),
         ),
       GestureDetector(onLongPress: () => _menu(m), child: body),
       Padding(padding: const EdgeInsets.only(top: 2, left: 4, right: 4), child: meta),
@@ -566,13 +628,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   BoxDecoration _bub(bool mine, Color sc) => mine
-      ? const BoxDecoration(
-          gradient: LinearGradient(colors: [C.brand2, C.brand], begin: Alignment.topCenter, end: Alignment.bottomCenter),
-          borderRadius: BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20), bottomRight: Radius.circular(6), bottomLeft: Radius.circular(20)),
-        )
+      ? myBub()
       : BoxDecoration(
           color: Color.lerp(Colors.white, sc, .13),
-          borderRadius: const BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20), bottomLeft: Radius.circular(6), bottomRight: Radius.circular(20)),
+          borderRadius: bubRadius(false),
           boxShadow: [BoxShadow(color: Color.lerp(sc, Colors.black, .2)!.withValues(alpha: .37), offset: const Offset(0, 1))],
         );
 
@@ -606,7 +665,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
         decoration: _bub(mine, sc),
-        child: Text(t, style: TextStyle(fontSize: 17, color: mine ? Colors.white : C.ink, height: 1.45)),
+        child: Text(t, style: msgStyle(mine ? Colors.white : C.ink)),
       );
     }
     if (k == 'photo' || k == 'draw' || k == 'sticker') {
@@ -675,7 +734,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(shape: BoxShape.circle, color: mine ? Colors.white : sc),
-                child: Icon(on ? Icons.pause_rounded : Icons.play_arrow_rounded, color: mine ? C.brand : Colors.white, size: 24),
+                child: Icon(on ? Icons.pause_rounded : Icons.play_arrow_rounded, color: mine ? bubGrad().last : Colors.white, size: 24),
               ),
             ),
             const SizedBox(width: 8),
@@ -740,7 +799,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   Navigator.pop(c);
                   forwardSheet(context, m!);
                 }),
-              Btn('حفظ', line: true, onTap: () => SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: (m?['mime'] as String?) ?? 'image/jpeg')]))),
+              Btn('حفظ', line: true, onTap: () => shareIt(c, ShareParams(files: [XFile(f.path, mimeType: (m?['mime'] as String?) ?? 'image/jpeg', name: 'nabd-${f.uri.pathSegments.last}.${'${m?['mime']}'.contains('png') ? 'png' : 'jpg'}')]))),
             ]),
           ),
         ]),
@@ -1006,6 +1065,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               ),
             ),
           ),
+          if (typing && (parent || Plus.on)) IconButton(onPressed: _sendFx, tooltip: 'أرسلها بمؤثر', icon: const Text('✨', style: TextStyle(fontSize: 22))),
           if (typing && parent)
             IconButton(
               onPressed: () async {
@@ -1021,6 +1081,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           const SizedBox(width: 8),
           GestureDetector(
             onTap: () => typing ? _sendText() : _startRec(),
+            onLongPress: typing && (parent || Plus.on) ? _sendFx : null,
             child: Container(
               width: 56,
               height: 56,
