@@ -120,16 +120,16 @@ Future<ui.Image> bookPage(BookData b, int i, {double scale = 1}) async {
     }
     final av = await _avatar(b.who);
     if (i == 0) {
-      _text(c, 'كتاب رسومات', const Offset(_pw / 2, 250), 84, Colors.white.withValues(alpha: .92));
-      _text(c, name, const Offset(_pw / 2, 390), 168, _c(cv.$3));
-      _avatarAt(c, const Offset(_pw / 2, 800), 250, b.who, av);
+      _text(c, 'كتاب رسومات', const Offset(_pw / 2, 220), 84, Colors.white.withValues(alpha: .92));
+      _text(c, name, const Offset(_pw / 2, 365), 168, _c(cv.$3));
+      _avatarAt(c, const Offset(_pw / 2, 862), 232, b.who, av);
       // أحدث ثلاث رسومات تحت الغلاف
       final pv = b.items.reversed.take(3).toList();
       for (var k = 0; k < pv.length; k++) {
         final im = await _img(await Store.media(pv[k]['id']));
         if (im == null) continue;
         c.save();
-        c.translate(_pw / 2 + (k - (pv.length - 1) / 2) * 350, 1320);
+        c.translate(_pw / 2 + (k - (pv.length - 1) / 2) * 350, 1335);
         c.rotate((k - (pv.length - 1) / 2) * .09);
         final bx = Rect.fromCenter(center: Offset.zero, width: 320, height: 360);
         c.drawRRect(RRect.fromRectAndRadius(bx.shift(const Offset(0, 10)), const Radius.circular(26)), Paint()..color = Colors.black.withValues(alpha: .16)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14));
@@ -138,13 +138,13 @@ Future<ui.Image> bookPage(BookData b, int i, {double scale = 1}) async {
         c.restore();
       }
       _text(c, b.title, const Offset(_pw / 2, 1590), 50, Colors.white, font: 'Plex', w: FontWeight.w700);
-      _text(c, '${arNum(b.items.length)} رسمة${b.stars > 0 ? '  ·  ${arNum(b.stars)} نجمة' : ''}', const Offset(_pw / 2, 1662), 38, Colors.white.withValues(alpha: .85), font: 'Plex', w: FontWeight.w500);
+      _text(c, '${arCount(b.items.length, 'رسمة', 'رسمتين', 'رسومات')}${b.stars > 0 ? '  ·  ${arCount(b.stars, 'نجمة', 'نجمتين', 'نجوم')}' : ''}', const Offset(_pw / 2, 1662), 38, Colors.white.withValues(alpha: .85), font: 'Plex', w: FontWeight.w500);
     } else {
       _avatarAt(c, const Offset(_pw / 2, 560), 190, b.who, av);
       _text(c, 'شاطر${fem ? 'ة' : ''} يا $name!', const Offset(_pw / 2, 890), 110, _c(cv.$3));
-      _text(c, '${arNum(b.items.length)} رسمة من القلب', const Offset(_pw / 2, 1040), 62, Colors.white);
+      _text(c, '${arCount(b.items.length, 'رسمة', 'رسمتين', 'رسومات')} من القلب', const Offset(_pw / 2, 1040), 62, Colors.white);
       if (b.stars > 0) {
-        _text(c, '${fem ? 'وأخذت' : 'وأخذ'} ${arNum(b.stars)} نجمة من ${fem ? 'عائلتها' : 'عائلته'}', const Offset(_pw / 2, 1130), 50, Colors.white.withValues(alpha: .9), font: 'Plex', w: FontWeight.w600);
+        _text(c, '${fem ? 'وأخذت' : 'وأخذ'} ${arCount(b.stars, 'نجمة', 'نجمتين', 'نجوم')} من ${fem ? 'عائلتها' : 'عائلته'}', const Offset(_pw / 2, 1130), 50, Colors.white.withValues(alpha: .9), font: 'Plex', w: FontWeight.w600);
         for (var k = 0; k < min(5, b.stars); k++) {
           c.drawPath(ScenePainter.star5(Offset(_pw / 2 + (k - (min(5, b.stars) - 1) / 2) * 120, 1260), 48), Paint()..color = _c(0xFFD54A));
         }
@@ -397,7 +397,7 @@ class _BookState extends State<BookScreen> {
                   ]),
                   Padding(
                     padding: EdgeInsets.fromLTRB(16, 14, 16, 14 + MediaQuery.of(context).padding.bottom),
-                    child: SizedBox(width: double.infinity, child: busy ? Btn('جاري التجهيز ${arNum(done)} من ${arNum(d.pages)}', onTap: null) : Btn('جهّز الكتاب PDF (${arNum(d.pages)} صفحة)', onTap: d.items.isEmpty ? null : _make)),
+                    child: SizedBox(width: double.infinity, child: busy ? Btn('جاري التجهيز ${arNum(done)} من ${arNum(d.pages)}', onTap: null) : Btn('جهّز الكتاب PDF (${arCount(d.pages, 'صفحة', 'صفحتين', 'صفحات')})', onTap: d.items.isEmpty ? null : _make)),
                   ),
                 ]),
     );

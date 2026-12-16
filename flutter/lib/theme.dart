@@ -128,6 +128,12 @@ void toast(BuildContext context, String t, {int ms = 2600}) {
   ));
 }
 
+/// العدد مع المعدود: نجمة · نجمتين · ٣ نجوم · ١١ نجمة
+String arCount(num n, String one, String two, String few) {
+  final x = n.round(), m = x % 100;
+  return x == 1 ? one : x == 2 ? two : '${arNum(x)} ${m >= 3 && m <= 10 ? few : one}';
+}
+
 /// الآيباد: هامش جانبي يخلي صفحات القوائم بعرض مريح في الوسط (صفر في الجوال)
 double wideGap(BuildContext c, [double max = 680]) {
   final w = MediaQuery.sizeOf(c).width;

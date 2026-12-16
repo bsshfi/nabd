@@ -18,7 +18,7 @@ OverlayEntry? _cur;
 
 void playEffect(BuildContext context, String k) {
   if (!effects.any((x) => x.$1 == k)) return;
-  final ov = Overlay.maybeOf(context, rootOverlay: true);
+  final ov = Overlay.maybeOf(context, rootOverlay: true) ?? Navigator.maybeOf(context, rootNavigator: true)?.overlay;
   if (ov == null) return;
   _cur?.remove();
   _cur = null;

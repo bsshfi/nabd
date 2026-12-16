@@ -134,7 +134,7 @@ class _WeekState extends State<WeekScreen> {
             ]),
           ),
         );
-    String mins(double v) => v < 60 ? '${arNum(v.round())} ثانية' : '${arNum((v / 60).round())} دقيقة';
+    String mins(double v) => v < 60 ? arCount(v.round(), 'ثانية', 'ثانيتين', 'ثواني') : arCount((v / 60).round(), 'دقيقة', 'دقيقتين', 'دقائق');
     return Column(children: [
       Container(
         width: double.infinity,
@@ -145,7 +145,7 @@ class _WeekState extends State<WeekScreen> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${s.prof['name'] ?? s.grp['name']}', style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13, fontWeight: FontWeight.w600)),
-                Text('${arNum(x.total)} رسالة', style: const TextStyle(color: Colors.white, fontFamily: 'Baloo', fontSize: 34, fontWeight: FontWeight.w800, height: 1.25)),
+                Text(arCount(x.total, 'رسالة', 'رسالتين', 'رسائل'), style: const TextStyle(color: Colors.white, fontFamily: 'Baloo', fontSize: 34, fontWeight: FontWeight.w800, height: 1.25)),
                 Text(x.prev == 0 ? 'آخر ٧ أيام' : diff == 0 ? 'مثل الأسبوع اللي قبله' : '${diff > 0 ? 'أكثر' : 'أقل'} بـ${arNum(diff.abs())} عن الأسبوع اللي قبله', style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 12.5)),
               ]),
             ),
@@ -171,9 +171,9 @@ class _WeekState extends State<WeekScreen> {
       ),
       const SizedBox(height: 12),
       Row(children: [
-        award('🎨', 'رسّام الأسبوع', art, art == null ? '' : '${arNum(x.by[art]!.draw)} رسمة'),
+        award('🎨', 'رسّام الأسبوع', art, art == null ? '' : arCount(x.by[art]!.draw, 'رسمة', 'رسمتين', 'رسومات')),
         award('🎤', 'الأكثر سوالف', voice, voice == null ? '' : mins(x.by[voice]!.secs)),
-        award('⭐', 'نجم الأسبوع', star, star == null ? '' : '${arNum(x.by[star]!.stars)} نجمة'),
+        award('⭐', 'نجم الأسبوع', star, star == null ? '' : arCount(x.by[star]!.stars, 'نجمة', 'نجمتين', 'نجوم')),
       ]),
       const SizedBox(height: 12),
       Container(
