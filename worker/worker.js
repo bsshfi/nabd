@@ -356,6 +356,20 @@ export default {
         await env.DB.batch([env.DB.prepare('DELETE FROM devices WHERE id=?').bind(t.id), env.DB.prepare('DELETE FROM box WHERE dev=?').bind(t.id), env.DB.prepare('DELETE FROM ev WHERE dev=?').bind(t.id)]);
         return json({ ok: true });
       }
+      /* ===== حذف العائلة نهائياً (شرط أبل وقوقل): المؤسس فقط وبرمزه ===== */
+      if (p === '/family/delete' && req.method === 'POST') {
+        const b = await req.json().catch(() => ({}));
+        const a = actorAdmin(b.member);
+        if (!a || a.id !== F.owner) return json({ error: 'forbidden' }, 403);
+        if (!okPin(b.pin) || !a.pin || await pinHash(F.id, a.id, b.pin) !== a.pin) return json({ error: 'bad_pin' }, 403);
+        const q = (s) => env.DB.prepare(s).bind(F.id);
+        await env.DB.batch([
+          q('DELETE FROM box WHERE dev IN (SELECT id FROM devices WHERE fam=?)'), q('DELETE FROM ev WHERE dev IN (SELECT id FROM devices WHERE fam=?)'),
+          q('DELETE FROM msgs WHERE fam=?'), q('DELETE FROM sched WHERE fam=?'), q('DELETE FROM nudges WHERE fam=?'), q('DELETE FROM plus_tx WHERE fam=? AND revoked=0'),
+          q('DELETE FROM members WHERE fam=?'), q('DELETE FROM devices WHERE fam=?'), q('DELETE FROM families WHERE id=?')
+        ]);
+        return json({ ok: true });
+      }
       if (p === '/code' && req.method === 'POST') {
         const b = await req.json().catch(() => ({}));
         if (!actorAdmin(b.member)) return json({ error: 'forbidden' }, 403);

@@ -340,6 +340,7 @@ class _SettingsState extends State<SettingsTab> with WidgetsBindingObserver {
         _row(_e('🚪'), 'فصل هذا الجهاز عن العائلة', sub: 'تنحذف المحادثات منه، وترجع بالكود', color: C.danger, trail: const SizedBox(), onTap: () => parentGate(context, 'فصل الجهاز يحتاج رمز الأب أو الأم', () async {
               if (await confirmDlg(context, 'تفصل الجهاز؟ بتنحذف المحادثات من هذا الجهاز، وتقدر ترجع للعائلة بالكود.', ok: 'افصل', danger: true)) await s.leave();
             })),
+        if (isP && s.isOwner(s.me)) _row(_e('🗑️'), 'حذف العائلة نهائياً', sub: 'من كل الأجهزة ومن عندنا، وما ترجع', color: C.danger, trail: const SizedBox(), onTap: () => _deleteFamily(context)),
       ]),
       _label('نبض | NABD'),
       _list([
@@ -373,6 +374,21 @@ class _SettingsState extends State<SettingsTab> with WidgetsBindingObserver {
         ]),
       ),
     ]);
+  }
+
+  /// حذف العائلة من السيرفر وكل الأجهزة (شرط أبل وقوقل): المؤسس وبرمزه
+  Future<void> _deleteFamily(BuildContext context) async {
+    if (!await confirmDlg(context, 'تحذف العائلة كلها؟ بتنمسح الأسماء والمحادثات والصور من كل الأجهزة ومن عندنا، وما نقدر نرجّعها.${Plus.on ? ' ونبض بلس يرجع لك من «استرجاع الشراء» لو سويت عائلة جديدة.' : ''}', ok: 'كمّل', danger: true)) return;
+    if (!context.mounted) return;
+    showPin(context, title: 'رمزك السري', sub: 'آخر خطوة لحذف العائلة نهائياً', who: s.me, onDone: (p, _) async {
+      try {
+        await Api.post('/family/delete', {'member': s.me, 'pin': p});
+        Future.microtask(() => s.leave(tell: false));
+        return null;
+      } on ApiErr catch (e) {
+        return pinErr(e);
+      }
+    });
   }
 
   Future<void> _leaveMe(BuildContext context) async {

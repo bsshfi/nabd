@@ -765,9 +765,9 @@ class S extends ChangeNotifier with WidgetsBindingObserver {
     return n;
   }
 
-  Future<void> leave() async {
+  Future<void> leave({bool tell = true}) async {
     try {
-      await Api.post('/leave', {});
+      if (tell) await Api.post('/leave', {});
     } catch (_) {}
     await Store.wipeAll();
     acct = null;
