@@ -359,8 +359,8 @@ class _PlusState extends State<PlusScreen> with SingleTickerProviderStateMixin {
         ),
         Positioned(
           top: top + 46,
-          left: 0,
-          right: 0,
+          left: wideGap(context, 460),
+          right: wideGap(context, 460),
           child: SizedBox(
             height: 118,
             child: Stack(alignment: Alignment.center, children: [
@@ -405,7 +405,7 @@ class _PlusState extends State<PlusScreen> with SingleTickerProviderStateMixin {
   Widget _offer() {
     final o = p.offer!, l = o.to > 0 ? _left(o.to) : '', off = p.discount?.off;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      padding: EdgeInsets.fromLTRB(16 + wideGap(context), 16, 16 + wideGap(context), 0),
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         decoration: BoxDecoration(color: const Color(0xFFFFF4DC), borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFFF2C763), width: 1.5)),

@@ -11,12 +11,13 @@ l.sort(); print(l[-1][1] if l else '')")
 xcrun simctl boot "$ID" || true
 xcrun simctl bootstatus "$ID" -b
 xcrun simctl status_bar "$ID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+xcrun simctl io "$ID" screenshot --type=png /tmp/warm.png >/dev/null 2>&1; sleep 20
 xcrun simctl install "$ID" "$APP"
 xcrun simctl launch --stdout="$PWD/$OUT/out.txt" --stderr="$PWD/$OUT/err.txt" "$ID" com.wamdarc.nabd
 seen=" "
 D=$(xcrun simctl get_app_container "$ID" com.wamdarc.nabd data)
 F=""
-for i in $(seq 1 1500); do
+for i in $(seq 1 2500); do
   sleep 0.2
   [ -z "$F" ] && F=$(find "$D" -name shot.txt 2>/dev/null | head -1)
   [ -z "$F" ] && continue

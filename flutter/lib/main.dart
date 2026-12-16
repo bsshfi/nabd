@@ -77,7 +77,7 @@ void _mark(String n) {
 Future<void> _shotDone(String n) async {
   if (!Platform.isIOS) return Future.delayed(const Duration(seconds: 3));
   final f = File('${Store.mediaFile('x').parent.parent.path}/ack.txt');
-  for (var i = 0; i < 100; i++) {
+  for (var i = 0; i < 500; i++) {
     await Future.delayed(const Duration(milliseconds: 150));
     if (f.existsSync() && f.readAsStringSync().contains('<$n>')) return;
   }
