@@ -5,7 +5,7 @@ build/
 .packages
 pubspec.lock
 shots/
-ios/
+/ios/
 nabd-plus-test.apk
 *.ipa
 Payload/
