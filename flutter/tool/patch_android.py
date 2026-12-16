@@ -64,3 +64,40 @@ open(g, 'w', encoding='utf-8').write(t)
 if 'google-services' not in u or 'google-services' not in t or 'isCoreLibraryDesugaringEnabled' not in t:
     raise SystemExit('✗ gradle patch failed')
 print('✓ firebase patched')
+
+# ⬛ Edge-to-edge (أندرويد ١٥): MainActivity يفعّل enableEdgeToEdge لكل إصدارات أندرويد (تنبيه Play)
+import glob, urllib.request
+T = os.path.dirname(os.path.abspath(__file__))
+for _ma in glob.glob(os.path.join(A, 'app', 'src', 'main', 'kotlin', '**', 'MainActivity.kt'), recursive=True):
+    _pkg = re.search(r'^package\s+([\w.]+)', open(_ma, encoding='utf-8').read(), re.M).group(1)
+    open(_ma, 'w', encoding='utf-8').write(f'''package {_pkg}
+
+import android.os.Bundle
+import androidx.activity.enableEdgeToEdge
+import io.flutter.embedding.android.FlutterFragmentActivity
+
+class MainActivity : FlutterFragmentActivity() {{
+    override fun onCreate(savedInstanceState: Bundle?) {{
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+    }}
+}}
+''')
+_g = os.path.join(A, 'app', 'build.gradle.kts')
+_t = open(_g, encoding='utf-8').read()
+if 'androidx.activity:activity-ktx' not in _t:
+    if re.search(r'^dependencies\s*\{', _t, re.M):
+        _t = re.sub(r'^dependencies\s*\{', 'dependencies {\n    implementation("androidx.activity:activity-ktx:1.9.3")', _t, count=1, flags=re.M)
+    else:
+        _t += '\ndependencies {\n    implementation("androidx.activity:activity-ktx:1.9.3")\n}\n'
+    open(_g, 'w', encoding='utf-8').write(_t)
+
+# 🔒 سياسة الخصوصية داخل التطبيق: آخر نسخة من الموقع (فرع main) — والتطبيق يحدّثها بنفسه لما يكون فيه إنترنت
+_pv = os.path.join(T, '..', 'assets', 'brand', 'privacy.html')
+try:
+    _r = urllib.request.urlopen('https://raw.githubusercontent.com/bsshfi/nabd/main/privacy.html', timeout=20).read()
+    open(_pv, 'wb').write(_r)
+except Exception as _e:
+    print('تحذير: ما قدرت أجيب الخصوصية من main، أستخدم النسخة المحلية', _e)
+    shutil.copy(os.path.join(T, '..', '..', 'privacy.html'), _pv)
+print('✓ edge-to-edge + privacy')

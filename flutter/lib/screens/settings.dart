@@ -1,3 +1,4 @@
+import '../privacy.dart';
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
@@ -337,9 +338,16 @@ class _SettingsState extends State<SettingsTab> with WidgetsBindingObserver {
       _list([
         _row(_e('💜'), 'حول التطبيق', onTap: () => _about(context)),
         if (isP) ...[
-          _row(_e('🔗'), 'مشاركة التطبيق', onTap: () => SharePlus.instance.share(ShareParams(text: 'نبض: تطبيق تواصل خاص للعائلة، صوت وكتابة وصور ورسم، ومشفّر بين أجهزتكم 💙\nكل عائلة تسوي مجموعتها الخاصة:\n${Config.site}'))),
+          _row(_e('🔗'), 'مشاركة التطبيق', onTap: () => SharePlus.instance.share(ShareParams(text: 'نبض: تطبيق تواصل خاص للعائلة، صوت وكتابة وصور ورسم، ومشفّر بين أجهزتكم 💙\nكل عائلة تسوي مجموعتها الخاصة:\n${Config.site}/get'))),
           _row(_e('✉️'), 'تواصل معنا', sub: Config.mail, onTap: () => launchUrl(Uri.parse('mailto:${Config.mail}?subject=${Uri.encodeComponent('نبض — ملاحظة v${Config.version}')}'))),
-          _row(_e('🔒'), 'سياسة الخصوصية', onTap: () => launchUrl(Uri.parse('${Config.site}/privacy.html'), mode: LaunchMode.inAppBrowserView)),
+          _row(_e('🔒'), 'سياسة الخصوصية',
+              onTap: () => _sheet(
+                    context,
+                    (c, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Align(alignment: Alignment.centerLeft, child: IconButton(onPressed: () => Navigator.pop(c), icon: const Icon(Icons.close_rounded, color: C.muted))),
+                      const PrivacyBody(site: Config.site, en: false, appName: 'نبض | NABD', st: PrivacyStyle(text: C.ink, muted: C.muted, card: C.card, accent: C.brand, font: 'Plex')),
+                    ]),
+                  )),
         ],
       ]),
       _label('التطبيق'),
