@@ -128,6 +128,12 @@ void toast(BuildContext context, String t, {int ms = 2600}) {
   ));
 }
 
+/// الآيباد: هامش جانبي يخلي صفحات القوائم بعرض مريح في الوسط (صفر في الجوال)
+double wideGap(BuildContext c, [double max = 680]) {
+  final w = MediaQuery.sizeOf(c).width;
+  return w > max + 60 ? (w - max) / 2 : 0;
+}
+
 String arNum(num n) => n.toString().replaceAllMapped(RegExp(r'\d'), (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)]);
 
 String fmtTime(int t) {

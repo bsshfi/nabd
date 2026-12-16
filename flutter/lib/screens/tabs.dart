@@ -147,7 +147,7 @@ class MeTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.I;
     final bd = s.bdInfo(s.me ?? '');
-    return ListView(padding: EdgeInsets.only(bottom: 110 + MediaQuery.of(context).padding.bottom), children: [
+    return ListView(padding: EdgeInsets.only(left: wideGap(context), right: wideGap(context), bottom: 110 + MediaQuery.of(context).padding.bottom), children: [
       pageHead(context, 'شخصيتي'),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),

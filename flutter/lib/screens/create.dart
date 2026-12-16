@@ -7,6 +7,7 @@ import '../core/config.dart';
 import '../core/crypt.dart';
 import '../core/share.dart';
 import '../core/state.dart';
+import '../plus/plus.dart';
 import '../theme.dart';
 import '../widgets/av.dart';
 import '../widgets/member_form.dart';
@@ -27,6 +28,15 @@ class _CreateFamilyState extends State<CreateFamily> {
   final List<Map<String, dynamic>> list = [];
   String err = '';
   bool busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Plus.loadFree().then((_) => mounted ? setState(() {}) : null);
+  }
+
+  /// العائلة العادية اكتملت؟ (الباقي ينضاف بعد الإنشاء مع بلس)
+  bool get full => Plus.free > 0 && list.length + 1 >= Plus.free;
 
   String kindLabel(Map m) => m['kind'] == 'parent' ? (m['g'] == 'f' ? 'أم' : 'أب') : (m['g'] == 'f' ? 'بنت' : 'ولد');
 
@@ -58,7 +68,7 @@ class _CreateFamilyState extends State<CreateFamily> {
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          padding: EdgeInsets.fromLTRB(16 + wideGap(context, 520), 16, 16 + wideGap(context, 520), 16),
           child: step == 1 ? _step1() : _step2(),
         ),
       ),
@@ -166,7 +176,14 @@ class _CreateFamilyState extends State<CreateFamily> {
               ]),
             ),
             const SizedBox(height: 12),
-            Btn('＋ أضف فرد', line: true, onTap: () async {
+            if (full)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(color: C.brandSoft, borderRadius: BorderRadius.circular(16)),
+                child: Text('العائلة العادية ${arNum(Plus.free)} أفراد. عائلتكم أكبر؟ أنشئها الحين، وضيف الباقي مع نبض بلس.', textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.5, color: C.brand, fontWeight: FontWeight.w600, height: 1.6)),
+              )
+            else
+              Btn('＋ أضف فرد', line: true, onTap: () async {
               final r = await memberForm(context);
               if (r != null) setState(() => list.add(r));
             }),

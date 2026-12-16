@@ -95,7 +95,7 @@ class _WeekState extends State<WeekScreen> {
       appBar: AppBar(backgroundColor: C.bg, surfaceTintColor: Colors.transparent, title: const Text('📊 أسبوع عائلتنا', style: TextStyle(fontWeight: FontWeight.w800))),
       body: x == null
           ? const Center(child: CircularProgressIndicator(color: C.brand))
-          : ListView(padding: EdgeInsets.fromLTRB(16, 4, 16, 24 + MediaQuery.of(context).padding.bottom), children: [
+          : ListView(padding: EdgeInsets.fromLTRB(16 + wideGap(context), 4, 16 + wideGap(context), 24 + MediaQuery.of(context).padding.bottom), children: [
               RepaintBoundary(
                 key: _key,
                 child: ColoredBox(color: C.bg, child: Padding(padding: const EdgeInsets.all(4), child: _card(s, x))),

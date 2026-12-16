@@ -46,7 +46,7 @@ Future<void> main() async {
   if (!const bool.fromEnvironment('DEMO')) WamdStats.start('nabd');
   FlutterCryptography.enable();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.dark, statusBarBrightness: Brightness.light, systemNavigationBarColor: Colors.transparent));
+  SystemChrome.setSystemUIOverlayStyle(_bars);
   // نخفي أزرار التنقل تحت (ترجع بسحبة من تحت) ونخلي شريط الساعة فوق
   hideNavBar();
   // إذا سحب من تحت وطلعت أزرار النظام، نخفيها بعد ٣ ثواني (مثل الألعاب)
@@ -62,11 +62,25 @@ Future<void> main() async {
   runApp(const NabdApp());
 }
 
+const _bars = SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.dark, statusBarBrightness: Brightness.light, systemNavigationBarColor: Colors.transparent);
+
 /// وقت اللقطة: في السجل (أندرويد) وفي ملف داخل التطبيق (محاكي الآيفون)
+// ignore: avoid_print
+void _log(String n) => print('NABDT $n');
 void _mark(String n) {
   // ignore: avoid_print
   print('NABDSHOT $n');
   if (Platform.isIOS) File('${Store.mediaFile('x').parent.parent.path}/shot.txt').writeAsStringSync('$n\n', mode: FileMode.append, flush: true);
+}
+
+/// ننتظر سكربت اللقطات يكتب اسم الصورة في ack.txt (الآيفون)، وفي الأندرويد نعطيه وقت ثابت
+Future<void> _shotDone(String n) async {
+  if (!Platform.isIOS) return Future.delayed(const Duration(seconds: 3));
+  final f = File('${Store.mediaFile('x').parent.parent.path}/ack.txt');
+  for (var i = 0; i < 100; i++) {
+    await Future.delayed(const Duration(milliseconds: 150));
+    if (f.existsSync() && f.readAsStringSync().contains('<$n>')) return;
+  }
 }
 
 /// بيانات عرض ثابتة للقطات الشاشة الآلية (--dart-define=DEMO=true فقط)
@@ -177,7 +191,8 @@ class NabdApp extends StatelessWidget {
         final fit = mq.size.width < 360 ? .92 : 1.0;
         return MediaQuery(
           data: mq.copyWith(textScaler: TextScaler.linear(sys * fit)),
-          child: Stack(children: [Engine.host(), child!]),
+          // لون الساعة والبطارية الافتراضي غامق (شاشة بلس لها لونها، ويرجع غامق بعدها)
+          child: AnnotatedRegion<SystemUiOverlayStyle>(value: _bars, child: Stack(children: [Engine.host(), child!])),
         );
       },
       home: const Root(),
@@ -249,7 +264,7 @@ class _ShellState extends State<Shell> {
     Plus.I.start();
     if (!Config.demo) Push.init().then((_) => Push.register()).then((_) => Push.ready());
     if (Config.demo) {
-      _demoTour();
+      _demoTour().catchError((Object e, StackTrace t) => _log('ERR $e $t'));
     } else {
       IosBridge.badge(0);
       _life = AppLifecycleListener(onResume: () {
@@ -285,7 +300,7 @@ class _ShellState extends State<Shell> {
     Future<void> step(String n) async {
       await Future.delayed(const Duration(seconds: 4));
       _mark(n);
-      await Future.delayed(const Duration(seconds: 3));
+      await _shotDone(n);
     }
 
     void push(Widget w) => navKey.currentState?.push(MaterialPageRoute(builder: (_) => w));
@@ -298,6 +313,7 @@ class _ShellState extends State<Shell> {
     }
 
     final sm = const bool.fromEnvironment('PLUS_ONLY');
+    Plus.free = 5;
     // قبل الشراء: شاشة بلس بالسعر العادي، وبعرض العيد
     Plus.demoOn = false;
     s.refresh();
@@ -306,6 +322,7 @@ class _ShellState extends State<Shell> {
     Plus.demoOffer = PlusOffer('عرض العيد', 'عيدكم مبارك', '🌙', DateTime.now().millisecondsSinceEpoch + 5 * 86400000, 19.99);
     Plus.demoPrice = 9.99;
     await shot('plus-offer', const PlusScreen());
+    await shot('plus-size', const PlusScreen(focus: 'size'));
     if (mounted) setState(() => tab = 4);
     await step('settings');
     Plus.demoOffer = null;
@@ -318,7 +335,9 @@ class _ShellState extends State<Shell> {
     await Future.delayed(const Duration(seconds: 1));
     if (navKey.currentContext case final c?) plusGate(c);
     await step('plus-kid');
+    _log('1');
     pop();
+    _log('2');
     s.me = 'dad';
     s.devMembers = ['dad'];
     s.devTrusted = ['dad'];
@@ -327,9 +346,13 @@ class _ShellState extends State<Shell> {
     await Store.set('wp:dad:g', 'sahra');
     await Store.set('wp:dad:p:dad:k1', 'rawda');
     await Store.set('wp:dad:p:dad:k2', 'ramadan');
+    _log('3');
     await Store.set('lk:dad:p:dad:mom', true);
+    _log('4');
     s.refresh();
+    _log('5');
     if (mounted) setState(() => tab = 0);
+    _log('6');
     await step('home-plus');
     await shot('plus-on', const PlusScreen());
     push(const ChatScreen(chat: 'g'));
@@ -339,9 +362,10 @@ class _ShellState extends State<Shell> {
       await step('walls');
       pop();
       playEffect(c, 'eid');
-      await Future.delayed(const Duration(milliseconds: 1300));
+      await Future.delayed(const Duration(milliseconds: 700));
       _mark('fx-eid');
-      await Future.delayed(const Duration(seconds: 5));
+      await _shotDone('fx-eid');
+      await Future.delayed(const Duration(seconds: 4));
     }
     pop();
     await Store.set('bubC:dad', 'olive');
@@ -350,9 +374,10 @@ class _ShellState extends State<Shell> {
     push(const ChatScreen(chat: 'p:dad:k1'));
     await step('chat-rawda');
     if (navKey.currentContext case final c?) playEffect(c, 'confetti');
-    await Future.delayed(const Duration(milliseconds: 1000));
+    await Future.delayed(const Duration(milliseconds: 600));
     _mark('fx-confetti');
-    await Future.delayed(const Duration(seconds: 5));
+    await _shotDone('fx-confetti');
+    await Future.delayed(const Duration(seconds: 4));
     pop();
     await shot('chat-ramadan', const ChatScreen(chat: 'p:dad:k2'));
     if (navKey.currentContext case final c?) {
@@ -601,7 +626,11 @@ class _TabBar extends StatelessWidget {
     final b = MediaQuery.of(context).padding.bottom;
     return Padding(
       padding: EdgeInsets.fromLTRB(14, 0, 14, b - 14 > 14 ? b - 14 : 14),
-      child: ClipRRect(
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 452),
+        child: ClipRRect(
         borderRadius: BorderRadius.circular(26),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
@@ -637,6 +666,8 @@ class _TabBar extends StatelessWidget {
                 ),
             ]),
           ),
+        ),
+        ),
         ),
       ),
     );

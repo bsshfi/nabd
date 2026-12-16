@@ -190,6 +190,7 @@ class _F {
 }
 
 const _feats = [
+  _F('size', '🏡', 'عائلة أكبر', '', parents: true), // النص من plusSizeText، وتظهر بس إذا الحد شغّال
   _F('walls', '🌌', 'خلفيات جديدة', '١٢ مشهد: ليل الصحراء، السدو، رمضان، العيد… أو صورة من جهازك'),
   _F('fx', '🎊', 'أرسلها بمؤثر', 'قصاصات وبالونات وألعاب نارية تملى شاشة اللي يستقبل'),
   _F('style', '🫧', 'فقاعات وخطوط', '١٠ ألوان و٣ أشكال و٧ خطوط عربية لمحادثاتك'),
@@ -199,6 +200,21 @@ const _feats = [
   _F('week', '📊', 'أسبوع عائلتنا', 'رسّام الأسبوع ونجمه، وكم سولفتوا', parents: true),
   _F('lock', '🔒', 'قفل محادثة', 'تنفتح ببصمتك أو وجهك، ونصها ينخفي من الإشعارات', parents: true),
 ];
+
+String plusSizeText() => 'العادي ${arNum(Plus.free)} أفراد، ومع بلس لين ${arNum(Plus.max)}: الجد والجدة والخوال والأعمام';
+
+/// قبل إضافة فرد: لو العائلة العادية اكتملت نعرض بلس، ويرجّع true إذا فيه مكان
+Future<bool> roomForOne(BuildContext context) async {
+  await Plus.loadFree();
+  final n = S.I.live().length;
+  if (n >= Plus.max && (Plus.on || Plus.free > 0)) {
+    if (context.mounted) toast(context, 'وصلتوا أقصى عدد: ${arNum(Plus.max)} فرد');
+    return false;
+  }
+  if (Plus.on || Plus.free == 0 || n < Plus.free) return true;
+  if (context.mounted) await plusGate(context, focus: 'size');
+  return Plus.on;
+}
 
 class PlusScreen extends StatefulWidget {
   final String? focus;
@@ -257,6 +273,8 @@ class _PlusState extends State<PlusScreen> with SingleTickerProviderStateMixin {
 
   Future<void> _open(String k) async {
     switch (k) {
+      case 'size':
+        toast(context, Plus.on ? 'أضف أي فرد من الإعدادات ← «إضافة»' : plusSizeText());
       case 'walls':
         await wallSheet(context, 'g');
       case 'fx':
@@ -281,7 +299,7 @@ class _PlusState extends State<PlusScreen> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final on = Plus.on, parent = Plus.canBuy, mq = MediaQuery.of(context);
-    final fs = [..._feats.where((f) => parent || !f.parents)];
+    final fs = [..._feats.where((f) => (parent || !f.parents) && (f.k != 'size' || Plus.free > 0))];
     final i = fs.indexWhere((f) => f.k == widget.focus);
     if (i > 0) fs.insert(0, fs.removeAt(i));
     final sell = !on && parent;
@@ -295,12 +313,12 @@ class _PlusState extends State<PlusScreen> with SingleTickerProviderStateMixin {
               _hero(mq, on),
               if (!on && p.offer != null) _offer(),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+                padding: EdgeInsets.fromLTRB(16 + wideGap(context), 18, 16 + wideGap(context), 0),
                 child: Column(children: [for (final f in fs) Padding(padding: const EdgeInsets.only(bottom: 10), child: _row(f, f.k == widget.focus))]),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 6, 24, 0),
-                child: Text(on ? 'أي ميزة جديدة تنضاف لنبض بلس توصلكم بدون دفع زيادة.' : 'كل اللي في نبض اليوم يبقى مجاني. وأي ميزة جديدة تنضاف لبلس توصلكم بدون دفع زيادة.', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: C.muted, height: 1.8)),
+                child: Text(on ? 'أي ميزة جديدة تنضاف لنبض بلس توصلكم بدون دفع زيادة.' : 'المحادثات والصوت والرسم والصور تبقى مجانية للكل. وأي ميزة جديدة تنضاف لبلس توصلكم بدون دفع زيادة.', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: C.muted, height: 1.8)),
               ),
               if (parent && p.sid != null)
                 Padding(
@@ -422,7 +440,7 @@ class _PlusState extends State<PlusScreen> with SingleTickerProviderStateMixin {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(f.t, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
               const SizedBox(height: 1),
-              Text(f.d, style: const TextStyle(fontSize: 12.5, color: C.muted, height: 1.55)),
+              Text(f.k == 'size' ? plusSizeText() : f.d, style: const TextStyle(fontSize: 12.5, color: C.muted, height: 1.55)),
             ]),
           ),
           const SizedBox(width: 6),
@@ -432,6 +450,13 @@ class _PlusState extends State<PlusScreen> with SingleTickerProviderStateMixin {
 
   Widget _thumb(String k) {
     switch (k) {
+      case 'size':
+        return ColoredBox(
+          color: const Color(0xFFFFF4E3),
+          child: Stack(children: [
+            for (final (i, x) in const [('🏡', 24.0, 8.0, 26.0), ('👴🏻', 4.0, 34.0, 20.0), ('👵🏻', 52.0, 34.0, 20.0), ('👶🏻', 29.0, 41.0, 17.0)].indexed) Positioned(key: ValueKey(i), left: x.$2, top: x.$3, child: Text(x.$1, style: TextStyle(fontSize: x.$4, height: 1))),
+          ]),
+        );
       case 'walls':
         return Row(children: [for (final w in const ['sahra', 'shuruq', 'ramadan']) Expanded(child: CustomPaint(size: Size.infinite, painter: ScenePainter(w)))]);
       case 'fx':
@@ -492,7 +517,7 @@ class _PlusState extends State<PlusScreen> with SingleTickerProviderStateMixin {
     const link = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: C.muted);
     Widget tap(String t, VoidCallback f) => InkWell(onTap: f, borderRadius: BorderRadius.circular(8), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10), child: Text(t, style: link)));
     return Container(
-      padding: EdgeInsets.fromLTRB(16, 14, 16, 4 + mq.padding.bottom),
+      padding: EdgeInsets.fromLTRB(16 + wideGap(context), 14, 16 + wideGap(context), 4 + mq.padding.bottom),
       decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(28)), boxShadow: [BoxShadow(color: Color(0x225A3CB4), blurRadius: 24, offset: Offset(0, -6))]),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (!Plus.hasStore) ...[

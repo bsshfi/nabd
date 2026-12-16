@@ -49,6 +49,17 @@ class Plus extends ChangeNotifier {
   ProductDetails? product;
   PlusOffer? offer;
   String? sid; // رقم العائلة (للدعم والهدايا)
+
+  /// عدد أفراد العائلة العادية (0 = بدون حد، والرقم من لوحة الإدارة)، ومع بلس لين [max]
+  static int free = 0;
+  static const max = 20;
+  static Future<int> loadFree() async {
+    if (Config.demo) return free;
+    try {
+      free = ((await Api.get('/plus/free'))['free'] as num?)?.toInt() ?? 0;
+    } catch (_) {}
+    return free;
+  }
   bool busy = false, loading = false;
   String? note; // رسالة للشاشة
   bool _started = false;
@@ -89,6 +100,7 @@ class Plus extends ChangeNotifier {
     try {
       final r = await Api.get('/plus');
       sid = r['sid'] as String?;
+      free = ((r['free'] as num?) ?? 0).toInt();
       final o = r['offer'] as Map?;
       offer = o == null ? null : PlusOffer('${o['title'] ?? ''}', '${o['sub'] ?? ''}', '${o['e'] ?? ''}', ((o['to'] as num?) ?? 0).toInt(), ((o['base'] as num?) ?? 0).toDouble());
       if (r['plus'] is Map) await _apply(Map<String, dynamic>.from(r['plus'] as Map));

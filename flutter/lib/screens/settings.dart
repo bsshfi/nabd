@@ -135,7 +135,7 @@ Future<void> _save(BuildContext context, void Function() apply, {List<Map>? add,
     if (context.mounted) toast(context, ok);
   } on ApiErr catch (e) {
     await _s.loadFamily().catchError((_) {});
-    if (context.mounted) toast(context, e.network ? 'ما فيه اتصال بالإنترنت' : 'ما قدرنا نحفظ، جرّب مرة ثانية');
+    if (context.mounted) toast(context, e.error == 'full' ? 'اكتملت العائلة، والزيادة مع نبض بلس' : e.network ? 'ما فيه اتصال بالإنترنت' : 'ما قدرنا نحفظ، جرّب مرة ثانية');
   } catch (_) {
     await _s.loadFamily().catchError((_) {});
     if (context.mounted) toast(context, 'ما قدرنا نحفظ، جرّب مرة ثانية');
@@ -214,7 +214,8 @@ class _SettingsState extends State<SettingsTab> with WidgetsBindingObserver {
     final ids = s.live();
     final created = (s.fam['created'] ?? s.acct?['created']) as num?;
     final pill = admin ? (s.isOwner(s.me) ? 'المدير الأساسي' : _roleName(s.me)) : parent ? 'وليّ أمر' : null;
-    return ListView(padding: EdgeInsets.fromLTRB(16, 0, 16, 110 + MediaQuery.of(context).padding.bottom), children: [
+    final gap = wideGap(context);
+    return ListView(padding: EdgeInsets.fromLTRB(16 + gap, 0, 16 + gap, 110 + MediaQuery.of(context).padding.bottom), children: [
       Padding(
         padding: EdgeInsets.fromLTRB(4, MediaQuery.of(context).padding.top + 16, 4, 10),
         child: Row(children: [
@@ -791,6 +792,7 @@ void linkSheet(BuildContext context) => _sheet(
 
 /* ================= إدارة فرد ================= */
 Future<void> addMember(BuildContext context) async {
+  if (!await roomForOne(context) || !context.mounted) return;
   final m = await memberForm(context);
   if (m == null || !context.mounted) return;
   await _save(context, () {
@@ -979,7 +981,7 @@ class _DevicesState extends State<DevicesScreen> {
     final kids = ids.where((id) => !s.isParent(id)).toList();
     final links = List<String>.from(s.fam['links'] ?? []);
     final adminIds = [...ids.where((id) => s.isParent(id) || s.role(id)?['admin'] == true || s.isOwner(id)), ...ids.where((id) => !s.isParent(id) && s.role(id)?['admin'] != true && !s.isOwner(id))];
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: [
+    return ListView(padding: EdgeInsets.fromLTRB(16 + wideGap(context), 4, 16 + wideGap(context), 32), children: [
       Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(color: C.brand, borderRadius: BorderRadius.circular(24)),

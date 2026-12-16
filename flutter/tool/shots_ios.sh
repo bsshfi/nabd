@@ -14,16 +14,18 @@ xcrun simctl status_bar "$ID" override --time "9:41" --batteryState charged --ba
 xcrun simctl install "$ID" "$APP"
 xcrun simctl launch --stdout="$PWD/$OUT/out.txt" --stderr="$PWD/$OUT/err.txt" "$ID" com.wamdarc.nabd
 seen=" "
-for i in $(seq 1 900); do
-  sleep 0.5
-  D=$(xcrun simctl get_app_container "$ID" com.wamdarc.nabd data 2>/dev/null)
-  F=$(find "$D/Documents" -name shot.txt 2>/dev/null | head -1)
+D=$(xcrun simctl get_app_container "$ID" com.wamdarc.nabd data)
+F=""
+for i in $(seq 1 1500); do
+  sleep 0.2
+  [ -z "$F" ] && F=$(find "$D" -name shot.txt 2>/dev/null | head -1)
   [ -z "$F" ] && continue
   for n in $(cat "$F"); do
     case "$seen" in *" $n "*) continue;; esac
     seen="$seen$n "
     [ "$n" = "done" ] && break 2
     xcrun simctl io "$ID" screenshot --type=png "$OUT/$n.png" >/dev/null 2>&1
+    printf '<%s>' "$n" >> "$(dirname "$F")/ack.txt"
   done
 done
 echo "captured:$seen"

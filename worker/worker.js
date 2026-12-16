@@ -84,11 +84,13 @@ export default {
         const b = await req.json().catch(() => ({}));
         return json(await plusAppleNotify(env, b.signedPayload, now));
       }
+      if (p === '/plus/free' && req.method === 'GET') return json({ free: await plusFree(env, now) });
       if (p.startsWith('/plus/admin')) {
         { const g = await adminGate(req, env.DB, () => isAdmin(req, env)); if (g !== 'ok') return json({ error: g === 'locked' ? 'locked' : 'unauthorized' }, g === 'locked' ? 429 : 401); }
         if (p === '/plus/admin' && req.method === 'GET') return json(await plusAdminList(env, now));
         const b = await req.json().catch(() => ({}));
         if (p === '/plus/admin/grant' && req.method === 'POST') return json(await plusGrant(env, b, now));
+        if (p === '/plus/admin/limit' && req.method === 'POST') return json(await plusSetFree(env, b));
         if (p === '/plus/admin/offer' && req.method === 'POST') return json(await plusSetOffer(env, b, now));
         return json({ error: 'notfound' }, 404);
       }
@@ -99,6 +101,7 @@ export default {
         const { code_id, wrapped, salt, blob, owner, members, dev } = b;
         if (!okHex(code_id, 64) || !okB64(wrapped, 400) || !okB64(salt, 100) || !okB64(blob, MAX_PROFILE) || !owner || !okId(owner.id) || !okPin(owner.pin) || !Array.isArray(members) || members.length > 20) return json({ error: 'bad' }, 400);
         if (await env.DB.prepare('SELECT 1 FROM families WHERE code_id=?').bind(code_id).first()) return json({ error: 'exists' }, 409);
+        { const free = await plusFree(env, now), n = new Set([owner.id, ...members.map((m) => m && m.id).filter(okId)]).size; if (free && n > free) return json({ error: 'full', free }, 403); }
         const fam = rid(16), devId = rid(12), secret = rid(24);
         const stmts = [
           env.DB.prepare('INSERT INTO families (id, code_id, wrapped, salt, blob, rev, created, owner, auto_del, update_req, active) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
@@ -173,7 +176,7 @@ export default {
 
       /* --- ✚ نبض بلس: الحالة والعرض الحالي، وتفعيل الشراء للعائلة كلها --- */
       if (p === '/plus' && req.method === 'GET') {
-        return json({ ok: true, now, plus: plusView(F, now), offer: await plusOffer(env, now), product: PLUS_ID, sid: await plusSid(F.id) });
+        return json({ ok: true, now, plus: plusView(F, now), offer: await plusOffer(env, now), free: await plusFree(env, now), product: PLUS_ID, sid: await plusSid(F.id) });
       }
       if (p === '/plus/claim' && req.method === 'POST') {
         const b = await req.json().catch(() => ({}));
@@ -269,6 +272,13 @@ export default {
         if (!isAdm && ((b.add && b.add.length) || (b.remove && b.remove.length))) return json({ error: 'forbidden' }, 403);
         if (!okB64(b.blob, MAX_PROFILE) || !Number.isInteger(b.rev)) return json({ error: 'bad' }, 400);
         if (b.rev <= F.rev) return json({ error: 'stale', rev: F.rev }, 409);
+        // ✚ عدد الأفراد: الموجودون ما ينقصون أبداً، والحد على الإضافة فقط
+        const fresh = uniq((Array.isArray(b.add) ? b.add : []).map((m) => m && m.id).filter((id) => okId(id) && !byId[id]));
+        if (fresh.length) {
+          const gone = new Set(Array.isArray(b.remove) ? b.remove : []), n = Object.values(byId).filter((m) => !m.removed && !gone.has(m.id)).length + fresh.length;
+          const free = await plusFree(env, now), max = plusView(F, now).on ? PLUS_MAX : free;
+          if (n > PLUS_MAX || (max && n > max)) return json({ error: 'full', free, max: max || PLUS_MAX }, 403);
+        }
         const stmts = [env.DB.prepare('UPDATE families SET blob=?, rev=? WHERE id=?').bind(b.blob, b.rev, F.id)];
         for (const m of (Array.isArray(b.add) ? b.add : []).slice(0, 10)) {
           if (!okId(m.id) || byId[m.id]) continue;
@@ -772,6 +782,22 @@ async function googleTx(env, data, sig) {
   return { tx: 'g:' + (await sha('g:' + x.purchaseToken)).slice(0, 40), env: /^GPA\./.test(x.orderId || '') ? 'prod' : 'test' };
 }
 /* ----- العروض: السعر نفسه يتغيّر من المتجر (App Store Connect / Play Console)، وهذا نص العرض ووقته داخل التطبيق ----- */
+/* ----- عدد أفراد العائلة المجانية (0 = بدون حد، ويتغيّر من لوحة الإدارة)، ونبض بلس لين PLUS_MAX ----- */
+const PLUS_MAX = 20;
+let freeC = null;
+async function plusFree(env, now) {
+  if (freeC && now - freeC.at < 60000) return freeC.v;
+  const r = await env.DB.prepare("SELECT v FROM config WHERE k='plus_free'").first();
+  freeC = { v: Math.max(0, parseInt(r && r.v, 10) || 0), at: now };
+  return freeC.v;
+}
+async function plusSetFree(env, b) {
+  const n = Math.round(+b.n || 0);
+  if (n !== 0 && (n < 2 || n > PLUS_MAX)) return { error: 'bad' };
+  await env.DB.prepare("INSERT INTO config (k, v) VALUES ('plus_free', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(String(n)).run();
+  freeC = null;
+  return { ok: true, free: n };
+}
 async function plusOfferRaw(env) { const r = await env.DB.prepare("SELECT v FROM config WHERE k='plus_offer'").first(); try { return r ? JSON.parse(r.v) : null; } catch (e) { return null; } }
 async function plusOffer(env, now) {
   const o = await plusOfferRaw(env);
@@ -816,7 +842,7 @@ async function plusAdminList(env, now) {
     fams.push({ sid: await plusSid(f.id), created: f.created, active: f.active, members: (m[f.id] || {}).n || 0, parents: (m[f.id] || {}).p || 0, devices: (d[f.id] || {}).n || 0, last: (d[f.id] || {}).last || 0, plus: plusView(f, now), gift: f.plus_gift || 0, note: f.plus_note || '', buys: tx.map((t) => ({ store: t.store, env: t.env, at: t.at, refunded: !!t.revoked })) });
   }
   const paid = T.filter((t) => t.env === 'prod' && !t.revoked);
-  return { now, offer: O, families: fams, totals: { families: fams.length, plus: fams.filter((f) => f.plus.on).length, gifts: fams.filter((f) => f.plus.on && f.plus.src === 'gift').length, apple: paid.filter((t) => t.store === 'apple').length, google: paid.filter((t) => t.store === 'google').length, refunded: T.filter((t) => t.revoked).length, month: paid.filter((t) => t.at > now - 30 * 864e5).length }, playKey: !!(env.PLAY_KEY || (await env.DB.prepare("SELECT 1 x FROM config WHERE k='play_key'").first())) };
+  return { now, offer: O, free: await plusFree(env, now), max: PLUS_MAX, families: fams, totals: { families: fams.length, plus: fams.filter((f) => f.plus.on).length, gifts: fams.filter((f) => f.plus.on && f.plus.src === 'gift').length, apple: paid.filter((t) => t.store === 'apple').length, google: paid.filter((t) => t.store === 'google').length, refunded: T.filter((t) => t.revoked).length, month: paid.filter((t) => t.at > now - 30 * 864e5).length }, playKey: !!(env.PLAY_KEY || (await env.DB.prepare("SELECT 1 x FROM config WHERE k='play_key'").first())) };
 }
 /* ----- إشعار الآيفون (تطبيق المتجر) ----- */
 function apnsOf(item, badge) {

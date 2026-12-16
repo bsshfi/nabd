@@ -14,7 +14,7 @@ adb shell pm grant com.wamdarc.nabd android.permission.POST_NOTIFICATIONS || tru
 adb logcat -c
 adb shell am start -n com.wamdarc.nabd/.MainActivity
 seen=""
-for i in $(seq 1 220); do
+for i in $(seq 1 420); do
   sleep 1
   for n in $(adb logcat -d -s flutter | grep -o 'NABDSHOT [a-z0-9_-]*' | awk '{print $2}'); do
     case " $seen " in *" $n "*) continue;; esac
@@ -25,3 +25,6 @@ for i in $(seq 1 220); do
 done
 echo "captured:$seen"
 adb logcat -d -s flutter AndroidRuntime > shots/flutter-log.txt || true
+adb exec-out screencap -p > shots/zz-end.png || true
+adb logcat -d -t 4000 | grep -iE 'nabd|flutter|anr|chromium|libc|DEBUG|impeller|lowmemory' | tail -400 > shots/all-log.txt || true
+P=$(adb shell pidof com.wamdarc.nabd | tr -d '\r'); adb root || true; sleep 2; [ -n "$P" ] && adb shell "debuggerd -b $P" > shots/stacks.txt 2>&1 || true

@@ -89,7 +89,7 @@ class _WelcomeState extends State<Welcome> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: ListView(padding: const EdgeInsets.fromLTRB(16, 24, 16, 24), children: [
+        child: ListView(padding: EdgeInsets.fromLTRB(16 + wideGap(context, 520), 24, 16 + wideGap(context, 520), 24), children: [
           Center(child: SvgPicture.asset('assets/brand/logo.svg', width: 74, height: 74)),
           const SizedBox(height: 6),
           const Text('أهلاً بك في نبض', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Baloo', fontSize: 30, fontWeight: FontWeight.w800, height: 1.3)),

@@ -302,6 +302,7 @@ class S extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
       return null;
     } on ApiErr catch (e) {
+      if (e.error == 'full') return 'العائلة العادية ${arNum((e.j['free'] as num?) ?? 5)} أفراد. ابدأ فيهم، والباقي تضيفهم من نبض بلس بعد ما تنشئها.';
       return e.network ? 'ما فيه اتصال بالإنترنت.' : 'ما قدرنا ننشئ العائلة، جرّب مرة ثانية.';
     } catch (_) {
       return 'ما قدرنا ننشئ العائلة، جرّب مرة ثانية.';

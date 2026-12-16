@@ -56,7 +56,7 @@ abstract class _EvPage<T extends StatefulWidget> extends State<T> {
               _s.syncNow();
               await load();
             },
-            child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 40), children: children),
+            child: ListView(padding: EdgeInsets.fromLTRB(16 + wideGap(context), 0, 16 + wideGap(context), 40), children: children),
           ),
         ),
       );

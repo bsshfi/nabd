@@ -195,7 +195,7 @@ class _BackupState extends State<BackupScreen> {
     return Scaffold(
       backgroundColor: C.bg,
       appBar: AppBar(title: const Text('النسخ الاحتياطي', style: TextStyle(fontWeight: FontWeight.w800)), backgroundColor: C.bg, surfaceTintColor: Colors.transparent),
-      body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: [
+      body: ListView(padding: EdgeInsets.fromLTRB(16 + wideGap(context), 4, 16 + wideGap(context), 32), children: [
         if (_parentT && GDrive.ready)
           _card([
             _head(
