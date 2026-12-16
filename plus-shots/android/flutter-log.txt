@@ -1,8 +1,0 @@
---------- beginning of main
-12-16 20:13:02.455  4917  4977 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
-12-16 20:13:05.589  4917  5016 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
-12-16 20:13:24.346  4917  4917 I flutter : NABDSHOT home
-12-16 20:13:31.357  4917  4917 I flutter : NABDSHOT plus-buy
-12-16 20:13:39.370  4917  4917 I flutter : NABDSHOT plus-offer
-12-16 20:13:47.376  4917  4917 I flutter : NABDSHOT settings
-12-16 20:13:55.391  4917  4917 I flutter : NABDSHOT plus-kid
