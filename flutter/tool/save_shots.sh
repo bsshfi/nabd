@@ -17,6 +17,8 @@ for src, dst in ({'android': [('flutter/shots', 'android')], 'ios': [('flutter/s
     for t in glob.glob(src + '/*.txt'):
         shutil.copy(t, d)
 P
+ls /tmp/ps/*/*.webp >/dev/null 2>&1 || { echo "ما فيه لقطات"; exit 0; }
+for d in /tmp/ps/*; do ls "$d"/*.webp >/dev/null 2>&1 || rm -rf "$d"; done
 git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
 git checkout -q -- . || true
 for i in 1 2 3 4 5; do

@@ -27,6 +27,8 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       - uses: subosito/flutter-action@v2
         with: { channel: stable, cache: true }
+      - uses: actions/cache@v4
+        with: { path: "~/.gradle/caches\n~/.gradle/wrapper\n/usr/local/lib/android/sdk/ndk", key: nabd-gradle-1 }
       - name: تجهيز
         run: |
           python3 tool/prep.py
@@ -40,7 +42,7 @@ jobs:
       - name: نسخة التجربة APK
         run: |
           B="flutter build apk --release --build-number=$((600 + GITHUB_RUN_NUMBER)) --build-name=$VER"
-          $B || { sleep 20; $B; }   # تحميل أدوات أندرويد يتقطع أحياناً
+          $B || { sleep 60; $B; } || { sleep 150; $B; }   # تحميل أدوات أندرويد يتقطع أحياناً
           cp build/app/outputs/flutter-apk/app-release.apk nabd-plus-test.apk
       - uses: actions/upload-artifact@v4
         with: { name: nabd-plus-apk, path: flutter/nabd-plus-test.apk, retention-days: 14 }
