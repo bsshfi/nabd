@@ -8,8 +8,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: plus
-  cancel-in-progress: true
+  group: plus-${{ github.sha }}
 
 permissions:
   contents: read
@@ -74,8 +73,9 @@ jobs:
         with: { channel: stable, cache: true }
       - name: اختبار نص إشعار الآيفون (فك التشفير)
         run: |
-          mkdir -p /tmp/nt && cp tool/ios/NabdNotify/NabdText.swift /tmp/nt/ && cp tool/ios/main_test.swift /tmp/nt/main.swift
-          cd /tmp/nt && swiftc NabdText.swift main.swift -o nt && ./nt
+          N="$RUNNER_TEMP/nt"; mkdir -p "$N"
+          cp tool/ios/NabdNotify/NabdText.swift "$N/NabdText.swift"; cp tool/ios/main_test.swift "$N/main.swift"
+          xcrun swiftc "$N/NabdText.swift" "$N/main.swift" -o "$N/nt" && "$N/nt"
       - name: تجهيز
         run: |
           python3 tool/prep.py
