@@ -176,7 +176,7 @@ var A = (function () {
   function saveDev() { return NB.kv.set('dev', S.dev); }
   function loadFamily() {
     return api('/family').then(function (f) {
-      S.roles = f.roles || []; S.fam = { created: f.created, owner: f.owner, auto_del: f.auto_del, update_req: f.update_req, links: f.links || [] };
+      S.roles = f.roles || []; S.fam = { created: f.created, owner: f.owner, auto_del: f.auto_del, update_req: f.update_req, links: f.links || [], plus: f.plus };
       S.dev = { members: f.dev.members || [], trusted: f.dev.trusted || [] };
       S.reminder = !!f.dev.reminder;
       return NB.decJSON(f.blob).then(function (p) {
@@ -302,7 +302,7 @@ var A = (function () {
         S.acct = { fam: j.fam, dev: j.dev, token: j.token, key: key, code: prettyCode(norm), created: j.created };
         return NB.kv.set('acct', S.acct);
       }).then(function () {
-        S.roles = j.roles; S.fam = { created: j.created, owner: j.owner, auto_del: j.auto_del, update_req: j.update_req, links: j.links || [] };
+        S.roles = j.roles; S.fam = { created: j.created, owner: j.owner, auto_del: j.auto_del, update_req: j.update_req, links: j.links || [], plus: j.plus };
         S.dev = { members: [], trusted: [] };
         return NB.decJSON(j.blob).then(function (p) { S.prof = p; S.rev = j.rev; });
       }).then(function () {
@@ -378,7 +378,7 @@ var A = (function () {
   function memberForm(m, done, opts) {
     opts = opts || {};
     var d = m ? JSON.parse(JSON.stringify(m)) : { id: rid(9), name: '', kind: null, g: null, av: null };
-    var touched = !!m;
+    var touched = !!m, frame = d.av && d.av.fr; // إطار نبض بلس (يظهر في التطبيق): يبقى حتى لو تغيّرت الصورة من الويب
     var types = [['parent', 'm', 'أب'], ['parent', 'f', 'أم'], ['child', 'm', 'ولد'], ['child', 'f', 'بنت']];
     if (opts.lockKind) types = types.filter(function (t) { return t[0] === d.kind; });
     if (!d.av) { var p0 = CH.presetFor(d.kind || 'child', d.g || 'm'); d.av = { ch: JSON.parse(JSON.stringify(p0.ch)), bg: p0.bg }; }
@@ -450,6 +450,7 @@ var A = (function () {
       if ($('#bd', sh)) d.bd = $('#bd', sh).value || '';
       if (!d.name) return ($('#me', sh).textContent = 'اكتب الاسم');
       if (!d.kind || !d.g) return ($('#me', sh).textContent = 'اختر ' + (opts.lockKind ? 'النوع' : 'أب أو أم أو ولد أو بنت'));
+      if (frame && d.av && !d.av.fr) d.av.fr = frame;
       sh.remove(); done(d);
     };
     paintTab(); paintPv();
