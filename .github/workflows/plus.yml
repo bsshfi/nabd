@@ -5,7 +5,7 @@ name: Nabd Plus (test)
 on:
   push:
     branches: [plus]
-    paths-ignore: ['plus-shots/**']
+    paths-ignore: ['plus-shots/**', 'plus-apk/**']
   workflow_dispatch:
 
 concurrency:
@@ -41,20 +41,33 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: نسخة التجربة APK
         run: |
-          B="flutter build apk --release --build-number=$((600 + GITHUB_RUN_NUMBER)) --build-name=$VER"
+          # ١٢٠ = نفس رقم النسخة التجريبية الحالية: تتثبت فوقها، وأي نسخة رسمية بعدها (١٢١+) تتثبت فوقها عادي
+          B="flutter build apk --release --build-number=120 --build-name=$VER"
           $B || { sleep 60; $B; } || { sleep 150; $B; }   # تحميل أدوات أندرويد يتقطع أحياناً
           cp build/app/outputs/flutter-apk/app-release.apk nabd-plus-test.apk
       - uses: actions/upload-artifact@v4
         with: { name: nabd-plus-apk, path: flutter/nabd-plus-test.apk, retention-days: 14 }
+      - name: ملف التجربة على فرع plus
+        if: contains(github.event.head_commit.message, '[apk]')
+        working-directory: .
+        run: |
+          cp flutter/nabd-plus-test.apk /tmp/nabd-plus-test.apk; ls -la /tmp/nabd-plus-test.apk
+          git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
+          git checkout -q -- . || true
+          git fetch -q origin plus && git checkout -qB plus origin/plus
+          mkdir -p plus-apk && cp /tmp/nabd-plus-test.apk plus-apk/ && git add -f plus-apk && git commit -qm "ملف التجربة" && git push -q origin plus
       - name: نسخة العرض
+        if: "!contains(github.event.head_commit.message, '[apk]')"
         run: flutter build apk --release --build-number=999 --build-name=$VER --dart-define=DEMO=true
       - name: KVM
+        if: "!contains(github.event.head_commit.message, '[apk]')"
         working-directory: .
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: اللقطات
         id: emu
+        if: "!contains(github.event.head_commit.message, '[apk]')"
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -86,6 +99,7 @@ jobs:
         run: bash tool/save_shots.sh android
 
   ios:
+    if: "!contains(github.event.head_commit.message, '[apk]')"
     runs-on: macos-latest
     defaults: { run: { working-directory: flutter } }
     steps:
