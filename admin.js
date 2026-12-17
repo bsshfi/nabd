@@ -463,7 +463,7 @@
           '<div class="inp code" id="cd" style="height:auto;padding:14px;border-style:dashed;font-size:24px">' + esc(S.acct.code || '—') + '</div>' +
           '<div class="row" style="gap:8px"><button class="btn sm block" id="cc">نسخ الكود</button><button class="btn sm ghost block" id="cs">مشاركة</button><button class="btn sm danger block" id="cn">كود جديد</button></div>' +
           '<span class="tiny muted">يرجّع الأفراد والأسماء والصور الرمزية والإعدادات. احفظه في مكان آمن، و«كود جديد» يلغي القديم فوراً (الأجهزة المربوطة تبقى).</span></div>' : '') +
-        '<div class="card col" style="gap:12px"><div class="row"><span class="av" style="width:40px;height:40px;border-radius:12px;background:var(--brand-soft);color:var(--brand)">' + ic('phone') + '</span><span class="col grow" style="gap:0"><b style="font-size:17px">نسخة كاملة على جهازك</b><span class="tiny muted">ملف واحد تحفظه في جوالك أو في الملفات</span></span></div>' +
+        '<div class="card col" style="gap:12px"><div class="row"><span class="av" style="width:40px;height:40px;border-radius:12px;background:var(--brand-soft);color:var(--brand)">' + ic('phone') + '</span><span class="col grow" style="gap:0"><b style="font-size:17px">نسخة في الملفات</b><span class="tiny muted">ملف واحد تحفظه في جوالك' + (codeOk() ? '، وفيه كود العائلة فلا تشاركه مع أحد' : '') + '</span></span></div>' +
         '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">' + [['text', 'الرسائل'], ['photo', 'الصور'], ['voice', 'الصوتيات'], ['draw', 'الرسومات']].map(function (k) {
           return '<label class="row" style="background:var(--bg);border-radius:12px;padding:10px;font-size:14px;gap:8px"><input type="checkbox" checked data-k="' + k[0] + '" style="width:20px;height:20px;accent-color:#3C5BD6">' + k[1] + '</label>';
         }).join('') + '</div>' +
@@ -512,8 +512,8 @@
   };
 
   function blobB64(b) { return new Promise(function (res) { var fr = new FileReader(); fr.onload = function () { res(String(fr.result).split(',')[1] || ''); }; fr.readAsDataURL(b); }); }
-  /* نجهّز ملف النسخة (نفس الصيغة للملف وللـ Drive). withCode: نضيف كود العائلة (نسخة Drive لولي الأمر) */
-  var BXTRA = ['ch', 'rp', 'cap', 'bed', 'cm', 'fr', 'lv', 'fw'];
+  /* نجهّز ملف النسخة (نفس الصيغة للملف وللـ Drive). withCode: نضيف كود العائلة (نسخة ولي الأمر: Drive والملف) */
+  var BXTRA = ['ch', 'rp', 'cap', 'bed', 'cm', 'fr', 'lv', 'fw', 'ef'];
   function buildBackup(kinds, withCode) {
     return NB.msgs.all().then(function (all) {
       all = all.filter(function (m) { return kinds.indexOf(m.k === 'sticker' ? 'draw' : m.k) >= 0 && !m.out; }).sort(function (a, b) { return a.t - b.t; });
@@ -532,9 +532,11 @@
       });
     });
   }
+  /* كود العائلة في نسخة الأب أو الأم بس، مو من جهاز الطفل */
+  function codeOk() { return !!(S.acct.code && A.isParent(S.me) && S.dev.trusted.indexOf(S.me) >= 0); }
   function exportBackup(kinds, btn) {
     btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
-    buildBackup(kinds, false).then(function (r) {
+    buildBackup(kinds, codeOk()).then(function (r) {
       var file = r.file;
       var done = function () { NB.kv.set('lastBackup', Date.now()); A.toast('انحفظت النسخة ✓ (' + A.num(r.n) + ' رسالة)', 3500); };
       if (navigator.canShare && navigator.canShare({ files: [file] }) && A.plat() !== 'desktop') {

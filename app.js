@@ -270,7 +270,7 @@ var A = (function () {
     if (hc) $('#code').value = hc[1];
     $('#joinF').onsubmit = function (e) { e.preventDefault(); join($('#code').value); };
     $('#newF').onclick = createFlow;
-    $('#bfile').onchange = function () { var f = this.files[0]; if (f) { S.restoreFile = f; welcome(); } };
+    $('#bfile').onchange = function () { var f = this.files[0]; if (!f) return; S.restoreFile = f; f.text().then(function (t) { var j = JSON.parse(t); return j.app === 'nabd' && j.code; }).catch(function () { return ''; }).then(function (c) { welcome(); var i = $('#code'); if (i && c) { i.value = c; toast('لقينا كود العائلة في النسخة، اضغط «رجّعني للعائلة»', 4000); } }); };
     if ($('#gdW')) { GD.preload(); $('#gdW').onclick = function () { A.gdWelcome(); }; }
     if (A.gdResume) setTimeout(A.gdResume, 300);
     bindInstall(el);
