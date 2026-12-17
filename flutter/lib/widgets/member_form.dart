@@ -162,6 +162,9 @@ class _MemberFormState extends State<_MemberForm> {
                   d['name'] = name.text.trim();
                   if ((d['name'] as String).isEmpty) return setState(() => err = 'اكتب الاسم');
                   if (d['kind'] == null || d['g'] == null) return setState(() => err = 'اختر ${widget.lockKind ? 'النوع' : 'أب أو أم أو ولد أو بنت'}');
+                  // إطار نبض بلس يبقى حتى لو تغيّرت الشخصية أو صارت إيموجي
+                  final fr = (widget.m?['av'] as Map?)?['fr'];
+                  if (fr != null && d['av'] is Map && d['av']['fr'] == null) d['av'] = {...d['av'] as Map, 'fr': fr};
                   Navigator.pop(context, d);
                 }),
               ),

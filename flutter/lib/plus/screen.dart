@@ -152,7 +152,13 @@ Future<void> lockSheet(BuildContext context) => showModalBottomSheet(
                   const Expanded(child: Text('🔒 قفل المحادثات', style: TextStyle(fontFamily: 'Baloo', fontSize: 22, fontWeight: FontWeight.w800))),
                   IconButton(onPressed: () => Navigator.pop(c), icon: const Icon(Icons.close_rounded, color: C.muted)),
                 ]),
-                const Text('المحادثة المقفولة تنفتح ببصمتك أو وجهك، أو رمزك السري. ونص رسائلها ما يطلع في الرئيسية ولا الإشعارات على هذا الجهاز.', style: TextStyle(fontSize: 13, color: C.muted, height: 1.7)),
+                const Text('المحادثة المقفولة تنفتح ببصمتك أو وجهك، أو رمزك السري. ونص رسائلها ما يطلع في الرئيسية ولا الإشعارات.', style: TextStyle(fontSize: 13, color: C.muted, height: 1.7)),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  decoration: BoxDecoration(color: const Color(0xFFFFF4DC), borderRadius: BorderRadius.circular(14)),
+                  child: const Text('📱 القفل على هذا الجهاز فقط. أجهزتك الثانية تقفلها من داخلها، ونبض في الويب ما ينقفل.', style: TextStyle(fontSize: 12.5, height: 1.7)),
+                ),
                 const SizedBox(height: 12),
                 Gl(
                   padding: EdgeInsets.zero,
