@@ -18,6 +18,7 @@ import '../widgets/pin.dart';
 import 'book.dart';
 import 'effects.dart';
 import 'frames.dart';
+import 'keep.dart';
 import 'lock.dart';
 import 'plus.dart';
 import 'report.dart';
@@ -259,7 +260,12 @@ class _PlusState extends State<PlusScreen> with SingleTickerProviderStateMixin {
     final n = p.note;
     if (n != null) {
       p.note = null;
-      toast(context, n == 'welcome' ? 'انفتح نبض بلس لكل العائلة 🎉' : n, ms: 4200);
+      if (n == 'welcome') {
+        playEffect(context, 'confetti');
+        keepSheet(context, bought: true);
+      } else {
+        toast(context, n, ms: 4200);
+      }
     }
     setState(() {});
   }
@@ -312,6 +318,7 @@ class _PlusState extends State<PlusScreen> with SingleTickerProviderStateMixin {
             child: ListView(padding: EdgeInsets.only(bottom: 20 + (sell ? 0 : mq.padding.bottom)), children: [
               _hero(mq, on),
               if (!on && p.offer != null) _offer(),
+              if (on && parent) _keepRow(),
               Padding(
                 padding: EdgeInsets.fromLTRB(16 + wideGap(context), 18, 16 + wideGap(context), 0),
                 child: Column(children: [for (final f in fs) Padding(padding: const EdgeInsets.only(bottom: 10), child: _row(f, f.k == widget.focus))]),
@@ -335,6 +342,35 @@ class _PlusState extends State<PlusScreen> with SingleTickerProviderStateMixin {
           ),
           if (sell) _bar(mq),
         ]),
+      ),
+    );
+  }
+
+  /// «احفظ حقك»: كود العائلة وGoogle Drive
+  Widget _keepRow() {
+    final ok = plusKept;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16 + wideGap(context), 16, 16 + wideGap(context), 0),
+      child: GestureDetector(
+        onTap: () async {
+          await keepSheet(context);
+          if (mounted) setState(() {});
+        },
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+          decoration: BoxDecoration(color: ok ? const Color(0xFFE9F8EF) : const Color(0xFFFFF4DC), borderRadius: BorderRadius.circular(20)),
+          child: Row(children: [
+            const Text('🔑', style: TextStyle(fontSize: 24)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('احفظ حقك', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                Text(ok ? 'محفوظ ✓ ويرجع لك على أي جهاز' : 'عشان يرجع لك بلس لو انحذف التطبيق', style: const TextStyle(fontSize: 12.5, color: C.muted, height: 1.6)),
+              ]),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: C.soft),
+          ]),
+        ),
       ),
     );
   }

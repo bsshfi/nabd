@@ -20,6 +20,7 @@ import 'core/state.dart';
 import 'core/store.dart';
 import 'plus/book.dart';
 import 'plus/effects.dart';
+import 'plus/keep.dart';
 import 'plus/lock.dart';
 import 'plus/plus.dart';
 import 'plus/report.dart';
@@ -355,6 +356,9 @@ class _ShellState extends State<Shell> {
     _log('6');
     await step('home-plus');
     await shot('plus-on', const PlusScreen());
+    keepSheet(navKey.currentContext!, bought: true);
+    await step('plus-keep');
+    pop();
     push(const ChatScreen(chat: 'g'));
     await step('chat-sahra');
     if (navKey.currentContext case final c?) {

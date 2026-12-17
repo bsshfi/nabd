@@ -584,6 +584,7 @@ export default {
       if (!chatMembers(m.chat, M, F)) continue;
       await deliver(env, ctx, F, M, m, now);
     }
+    if (new Date(now).getUTCMinutes() === 7) ctx.waitUntil(plusPlayRefunds(env, now).catch((e) => console.log('play refunds', e && e.message)));
     // تذكير النسخ الاحتياطي: كل جمعة ٨ مساءً بتوقيت الجهاز
     const rem = (await env.DB.prepare('SELECT id, endpoint, p256dh, auth, pending, tz, last_rem FROM devices WHERE reminder=1 AND endpoint IS NOT NULL').all()).results || [];
     const remDue = [];
@@ -769,6 +770,39 @@ async function appleJWS(jws) {
 }
 /* ----- قوقل: نص الشراء الأصلي + توقيعه بمفتاح ترخيص التطبيق (Play Console ← Monetization setup) -----
    المفتاح العام ينحفظ في جدول config باسم play_key أو متغير PLAY_KEY */
+/* ----- Google Play: المبالغ المرجّعة (Voided Purchases) كل ساعة. يحتاج PLAY_SA: ملف حساب الخدمة JSON ----- */
+async function playToken(sa, now) {
+  const e = (o) => b64uEnc(new TextEncoder().encode(JSON.stringify(o))), t = Math.floor(now / 1000);
+  const h = e({ alg: 'RS256', typ: 'JWT' }) + '.' + e({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/androidpublisher', aud: 'https://oauth2.googleapis.com/token', iat: t, exp: t + 3000 });
+  const der = Uint8Array.from(atob(sa.private_key.replace(/-----[^-]+-----|\s+/g, '')), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const sig = b64uEnc(new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(h))));
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + h + '.' + sig });
+  if (!r.ok) throw new Error('play token ' + r.status);
+  return (await r.json()).access_token;
+}
+async function plusPlayRefunds(env, now) {
+  if (!env.PLAY_SA) return 0;
+  const tok = await playToken(JSON.parse(env.PLAY_SA), now);
+  let n = 0, page = '';
+  for (let i = 0; i < 5; i++) {
+    const r = await fetch('https://androidpublisher.googleapis.com/androidpublisher/v3/applications/' + PLUS_APP + '/purchases/voidedpurchases?maxResults=500' + (page ? '&token=' + encodeURIComponent(page) : ''), { headers: { Authorization: 'Bearer ' + tok } });
+    if (!r.ok) throw new Error('play voided ' + r.status);
+    const j = await r.json();
+    for (const v of j.voidedPurchases || []) {
+      if (!v.purchaseToken) continue;
+      const tx = 'g:' + (await sha('g:' + v.purchaseToken)).slice(0, 40);
+      const row = await env.DB.prepare('SELECT fam FROM plus_tx WHERE tx=? AND revoked=0').bind(tx).first();
+      if (!row) continue;
+      await env.DB.prepare('UPDATE plus_tx SET revoked=1 WHERE tx=?').bind(tx).run();
+      await plusRecalc(env, row.fam, now);
+      n++;
+    }
+    page = j.tokenPagination && j.tokenPagination.nextPageToken;
+    if (!page) break;
+  }
+  return n;
+}
 async function googleTx(env, data, sig) {
   const k = env.PLAY_KEY || ((await env.DB.prepare("SELECT v FROM config WHERE k='play_key'").first()) || {}).v;
   if (!k) throw new Error('nokey');
