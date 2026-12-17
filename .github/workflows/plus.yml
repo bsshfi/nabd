@@ -16,7 +16,6 @@ permissions:
 
 env:
   VER: 6.0.0
-  GDRIVE_IOS: ${{ vars.GDRIVE_IOS }}   # معرّف Google لتطبيق الآيفون (مو سر). لين ينضاف، Drive مخفي في الآيفون
 
 jobs:
   android:
@@ -120,7 +119,7 @@ jobs:
         with: { name: shots-ios, path: flutter/shots, retention-days: 14 }
       - name: نسخة تجربة للآيفون (بدون توقيع)
         run: |
-          flutter build ios --release --no-codesign --dart-define=GDRIVE_IOS=$GDRIVE_IOS --build-number=$((600 + GITHUB_RUN_NUMBER)) --build-name=$VER
+          flutter build ios --release --no-codesign --build-number=$((600 + GITHUB_RUN_NUMBER)) --build-name=$VER
           mkdir -p Payload && cp -R build/ios/iphoneos/Runner.app Payload/ && zip -qr nabd-iphone-test.ipa Payload
       - uses: actions/upload-artifact@v4
         with: { name: nabd-iphone-ipa, path: flutter/nabd-iphone-test.ipa, retention-days: 14 }
@@ -130,7 +129,7 @@ jobs:
           NABD_STORE=1 BN=$((600 + GITHUB_RUN_NUMBER)) python3 tool/patch_ios.py
           ruby tool/ios/extension.rb
           flutter pub get
-          flutter build ios --release --no-codesign --dart-define=GDRIVE_IOS=$GDRIVE_IOS --build-number=$((600 + GITHUB_RUN_NUMBER)) --build-name=$VER
+          flutter build ios --release --no-codesign --build-number=$((600 + GITHUB_RUN_NUMBER)) --build-name=$VER
           ls build/ios/iphoneos/Runner.app/PlugIns
       - name: حفظ اللقطات
         if: always()

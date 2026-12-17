@@ -25,7 +25,7 @@ d.update({
 d.pop('LSMinimumSystemVersion')
 if STORE:
     d['UIBackgroundModes'] = ['remote-notification']
-gid = os.environ.get('GDRIVE_IOS', '')
+gid = '662418953189-lpgnar0qq0rue2j8ch7m1nkciiedjj61.apps.googleusercontent.com'   # نفس _iosId في lib/core/backup.dart
 if gid:
     d['GIDClientID'] = gid
     d['CFBundleURLTypes'] = [{'CFBundleTypeRole': 'Editor', 'CFBundleURLSchemes': ['.'.join(reversed(gid.split('.')))]}]

@@ -24,13 +24,13 @@ class BkErr implements Exception {
 }
 
 class GDrive {
-  /// على الآيفون يحتاج معرّف Google خاص بتطبيق iOS. لين ينضاف نخفي Drive ونستخدم «الملفات» (iCloud Drive)
-  static const _iosId = String.fromEnvironment('GDRIVE_IOS');
+  /// معرّف Google لتطبيق الآيفون (من نفس مشروع نبض في الويب، عشان النسخ تنقرأ من كل الأجهزة). مو سر
+  static const _iosId = '662418953189-lpgnar0qq0rue2j8ch7m1nkciiedjj61.apps.googleusercontent.com';
   static bool get ready => !Platform.isIOS || _iosId != '';
   static const _scope = 'https://www.googleapis.com/auth/drive.file';
   static const _folder = 'نبض — نسخ احتياطية';
   static const _api = 'https://www.googleapis.com/drive/v3/files';
-  static final _gs = GoogleSignIn(scopes: const [_scope], clientId: _iosId == '' ? null : _iosId);
+  static final _gs = GoogleSignIn(scopes: const [_scope], clientId: Platform.isIOS ? _iosId : null);
   static Map<String, String>? _h;
 
   static String? get email => _gs.currentUser?.email ?? Store.get('gdEmail') as String?;
