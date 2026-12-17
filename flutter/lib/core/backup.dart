@@ -2,10 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
+import 'share.dart';
 import 'state.dart';
 import 'store.dart';
 
@@ -210,6 +214,31 @@ class Backup {
       out.addAll(s.chatsFor(id));
     }
     return out.toList();
+  }
+
+  /* ----- «الملفات» في الآيفون والأندرويد: النظام يفتح شاشة الحفظ ويختار المكان ----- */
+  static const all = ['text', 'photo', 'voice', 'draw'];
+  static num? get fileLast => Store.get('fileLast') as num?;
+
+  /// كود العائلة ينحفظ في نسخة الأب أو الأم بس، مو من جهاز الطفل
+  static bool get hasCode => S.I.isParent(S.I.me) && S.I.devTrusted.contains(S.I.me) && S.I.acct?['code'] != null;
+
+  /// يرجّع عدد الرسائل، أو null لو قفل شاشة الحفظ
+  static Future<int?> toFiles(BuildContext context, List<String> kinds) async {
+    final (f, n) = await build(kinds, withCode: hasCode);
+    final name = f.uri.pathSegments.last;
+    var ok = false;
+    if (await f.length() < 120 << 20) {
+      ok = await FilePicker.platform.saveFile(fileName: name, bytes: await f.readAsBytes()) != null;
+    } else if (context.mounted) {
+      // نسخة كبيرة جداً ما تنقرأ كلها في الذاكرة: نرسلها من شاشة المشاركة، وفيها «حفظ في الملفات»
+      ok = (await shareIt(context, ShareParams(files: [XFile(f.path, mimeType: 'application/json')], title: 'نسخة نبض'))).status != ShareResultStatus.dismissed;
+    }
+    if (!ok) return null;
+    final t = DateTime.now().millisecondsSinceEpoch;
+    await Store.set('lastBackup', t);
+    await Store.set('fileLast', t);
+    return n;
   }
 
   /* ----- Drive ----- */

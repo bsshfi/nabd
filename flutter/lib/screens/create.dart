@@ -12,6 +12,7 @@ import '../theme.dart';
 import '../widgets/av.dart';
 import '../widgets/member_form.dart';
 import '../widgets/pin.dart';
+import '../widgets/save_copy.dart';
 
 /// إنشاء عائلة جديدة (createFlow في app.js): خطوتين، وبعدها كود العائلة
 class CreateFamily extends StatefulWidget {
@@ -227,10 +228,9 @@ class CodeScreen extends StatelessWidget {
     final code = (s.acct?['code'] as String?) ?? '';
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const SizedBox(height: 20),
+        child: Column(children: [
+          Expanded(child: ListView(padding: EdgeInsets.fromLTRB(16 + wideGap(context, 520), 16, 16 + wideGap(context, 520), 8), children: [
+            const SizedBox(height: 10),
             Center(child: SvgPicture.asset('assets/brand/logo.svg', width: 74)),
             const SizedBox(height: 8),
             Text('جاهزة عائلة ${s.prof['name']} 🎉', textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'Baloo', fontSize: 28, fontWeight: FontWeight.w800)),
@@ -257,12 +257,21 @@ class CodeScreen extends StatelessWidget {
                 const Text('اكتبه على تابلت الأطفال وجوال الأم عشان ينضمون. وإذا انحذف التطبيق من أي جهاز، هذا الكود يرجّعه للعائلة. احفظه في مكان آمن.', style: TextStyle(fontSize: 13.5, color: C.muted, height: 1.6)),
               ]),
             ),
-            const Spacer(),
-            Btn(first ? 'يلا نبدأ' : 'تم', onTap: () {
-              Navigator.of(context).popUntil((r) => r.isFirst);
-            }),
-          ]),
-        ),
+            const SizedBox(height: 16),
+            const Text('أو احفظ نسخة فيها الكود', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            const SaveCopy(),
+          ])),
+          Padding(
+            padding: EdgeInsets.fromLTRB(16 + wideGap(context, 520), 4, 16 + wideGap(context, 520), 16),
+            child: SizedBox(
+              width: double.infinity,
+              child: Btn(first ? 'يلا نبدأ' : 'تم', onTap: () {
+                Navigator.of(context).popUntil((r) => r.isFirst);
+              }),
+            ),
+          ),
+        ]),
       ),
     );
   }

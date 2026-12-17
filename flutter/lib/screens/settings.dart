@@ -295,14 +295,14 @@ class _SettingsState extends State<SettingsTab> with WidgetsBindingObserver {
         const SizedBox(height: 12),
         _list([
           _row(const I3('house', size: 26), 'صورة العائلة في الرئيسية', sub: 'خلفية، ومين يطلع فيها', onTap: () => portraitSheet(context)),
-          _row(_e('💾'), admin ? 'النسخ الاحتياطي وكود العائلة' : 'النسخ الاحتياطي', sub: GDrive.ready ? 'Google Drive أو ملف على جهازك' : 'ملف تحفظه في iCloud Drive أو على جهازك', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BackupScreen()))),
+          _row(_e('💾'), admin ? 'النسخ الاحتياطي وكود العائلة' : 'النسخ الاحتياطي', sub: GDrive.ready ? 'Google Drive أو في الملفات' : 'في الملفات: iCloud Drive أو على الآيفون', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BackupScreen()))),
         ]),
       ],
       if (!parent && !admin) ...[
         const SizedBox(height: 12),
         _list([
           _row(_e('💾'), 'النسخ الاحتياطي',
-              sub: 'نسخة كاملة على جهازك',
+              sub: 'نسخة في الملفات',
               trail: const Icon(Icons.lock_rounded, size: 16, color: C.soft),
               onTap: () => parentGate(context, 'النسخ الاحتياطي يحتاج رمز الأب أو الأم', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BackupScreen())))),
         ]),

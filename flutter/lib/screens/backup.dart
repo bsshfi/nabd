@@ -100,12 +100,8 @@ class _BackupState extends State<BackupScreen> {
     if (kinds.isEmpty) return toast(context, 'اختر شي واحد على الأقل');
     setState(() => busy = 'file');
     try {
-      final (f, n) = await Backup.build(kinds.toList());
-      final r = await shareIt(context, ShareParams(files: [XFile(f.path, mimeType: 'application/json')], title: 'نسخة نبض'));
-      if (r.status != ShareResultStatus.dismissed) {
-        await Store.set('lastBackup', DateTime.now().millisecondsSinceEpoch);
-        if (mounted) toast(context, 'انحفظت النسخة ✓ (${arNum(n)} رسالة)', ms: 3500);
-      }
+      final n = await Backup.toFiles(context, kinds.toList());
+      if (n != null && mounted) toast(context, '📁 انحفظت في الملفات (${arNum(n)} رسالة)', ms: 3500);
     } catch (_) {
       if (mounted) toast(context, 'ما قدرنا نجهز النسخة');
     }
@@ -268,11 +264,12 @@ class _BackupState extends State<BackupScreen> {
           ]),
         _card([
           _head(
-            Container(width: 44, height: 44, decoration: BoxDecoration(color: C.brandSoft, borderRadius: BorderRadius.circular(14)), child: const Center(child: Text('📱', style: TextStyle(fontSize: 22)))),
-            'نسخة كاملة على جهازك',
-            Platform.isIOS ? 'ملف واحد: اختر «حفظ في الملفات» ثم iCloud Drive' : 'ملف واحد تحفظه في جوالك أو في الملفات',
+            Container(width: 44, height: 44, decoration: BoxDecoration(color: C.brandSoft, borderRadius: BorderRadius.circular(14)), child: const Center(child: Text('📁', style: TextStyle(fontSize: 22)))),
+            'نسخة في الملفات',
+            Platform.isIOS ? 'ملف واحد، وتختار مكانه: iCloud Drive أو على الآيفون' : 'ملف واحد، وتختار مكانه في جوالك، مثل مجلد التنزيلات',
           ),
           const SizedBox(height: 10),
+          if (Backup.hasCode) ...[_chk('🔑 كود العائلة والأفراد', true, (_) {}, enabled: false), const SizedBox(height: 8)],
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
@@ -293,12 +290,12 @@ class _BackupState extends State<BackupScreen> {
           ]),
           const SizedBox(height: 10),
           Row(children: [
-            Expanded(flex: 3, child: Btn('حفظ نسخة كاملة', busy: busy == 'file', onTap: busy != null ? null : _export)),
+            Expanded(flex: 3, child: Btn('📁 حفظ في الملفات', busy: busy == 'file', onTap: busy != null ? null : _export)),
             const SizedBox(width: 8),
-            Expanded(flex: 2, child: Btn('استرجاع من ملف', line: true, onTap: busy != null ? null : _importFile)),
+            Expanded(flex: 2, child: Btn('استرجاع', line: true, onTap: busy != null ? null : _importFile)),
           ]),
           const SizedBox(height: 8),
-          const Text('الرسائل ما تنحفظ في السيرفر، فهذي النسخة هي الطريقة الوحيدة لترجيعها لو انحذف التطبيق.', style: TextStyle(fontSize: 12, color: C.muted, height: 1.6)),
+          Text('الرسائل ما تنحفظ في السيرفر، وترجع من النسخة الاحتياطية بس.${Backup.hasCode ? ' وفي النسخة كود العائلة، فلا تشارك الملف مع أحد.' : ''}', style: TextStyle(fontSize: 12, color: C.muted, height: 1.6)),
         ]),
         if (s.isParent(s.me) || _admin)
           _card([
