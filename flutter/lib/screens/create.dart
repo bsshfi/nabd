@@ -233,7 +233,7 @@ class CodeScreen extends StatelessWidget {
             const SizedBox(height: 10),
             Center(child: SvgPicture.asset('assets/brand/logo.svg', width: 74)),
             const SizedBox(height: 8),
-            Text('جاهزة عائلة ${s.prof['name']} 🎉', textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'Baloo', fontSize: 28, fontWeight: FontWeight.w800)),
+            Text('جاهزة ${'${s.prof['name']}'.startsWith('عائلة') ? '' : 'عائلة '}${s.prof['name']} 🎉', textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'Baloo', fontSize: 28, fontWeight: FontWeight.w800)),
             const SizedBox(height: 16),
             Gl(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

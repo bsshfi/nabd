@@ -221,7 +221,7 @@ class _BackupState extends State<BackupScreen> {
             _chk('🖼️ الصور والرسومات', go['media'] == true, (v) => setState(() => Store.set('gdOpt', {...go, 'media': v}))),
             const SizedBox(height: 12),
             Row(children: [
-              Expanded(flex: 3, child: Btn(busy == 'gd' ? gdMsg : '☁️ نسخ احتياطي Google Drive', busy: busy == 'gd', onTap: busy != null ? null : _gdBackup)),
+              Expanded(flex: 3, child: Btn(busy == 'gd' ? gdMsg : '☁️ حفظ في Drive', busy: busy == 'gd', onTap: busy != null ? null : _gdBackup)),
               const SizedBox(width: 8),
               Expanded(flex: 2, child: Btn('استرجاع', line: true, busy: busy == 'restore', onTap: busy != null ? null : _gdRestore)),
             ]),
@@ -232,35 +232,8 @@ class _BackupState extends State<BackupScreen> {
               setState(() {});
               if (on) toast(context, '🔔 بنذكرك كل أسبوع في الرئيسية');
             }),
-            const Text('النسخة تنحفظ في حسابك الشخصي في Google Drive، داخل مجلد «نبض — نسخ احتياطية»، وتروح من جوالك لـ Google مباشرة، وما تنرفع أي نسخة على خوادمنا. ونبض يقدر يشوف بس الملفات اللي سواها، ويخلي آخر ٦ نسخ. وفي النسخة كود العائلة، فلا تشارك الملف مع أحد.',
+            const Text('تروح من جوالك لحسابك مباشرة، في مجلد «نبض — نسخ احتياطية»، وما تمر على خوادمنا. ونبض يشوف بس الملفات اللي سواها، ويخلي آخر ٦ نسخ. وفيها كود العائلة، فلا تشارك الملف مع أحد.',
                 style: TextStyle(fontSize: 12, color: C.muted, height: 1.6)),
-          ]),
-        if (_admin)
-          _card([
-            _head(
-              Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0xFFFFF1D6), borderRadius: BorderRadius.circular(14)), child: const Center(child: Text('🔑', style: TextStyle(fontSize: 22)))),
-              'كود العائلة',
-              'يرجّع المجموعة لأي جهاز انحذف منه التطبيق',
-            ),
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: C.line, width: 1.5)),
-              child: Text('${s.acct?['code'] ?? '—'}', textAlign: TextAlign.center, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 1.5)),
-            ),
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(
-                child: Btn('نسخ الكود', small: true, onTap: () {
-                  Clipboard.setData(ClipboardData(text: '${s.acct?['code'] ?? ''}'));
-                  toast(context, 'انتسخ ✓');
-                }),
-              ),
-              const SizedBox(width: 8),
-              Expanded(child: Btn('مشاركة', small: true, line: true, onTap: () => shareIt(context, ShareParams(text: 'انضم لعائلتنا في نبض 💜\nالكود: ${s.acct?['code']}\nhttps://nabd.wamdarc.com')))),
-            ]),
-            const SizedBox(height: 8),
-            const Text('يرجّع الأفراد والأسماء والصور الرمزية والإعدادات. احفظه في مكان آمن.', style: TextStyle(fontSize: 12, color: C.muted)),
           ]),
         _card([
           _head(
@@ -297,6 +270,33 @@ class _BackupState extends State<BackupScreen> {
           const SizedBox(height: 8),
           Text('الرسائل ما تنحفظ في السيرفر، وترجع من النسخة الاحتياطية بس.${Backup.hasCode ? ' وفي النسخة كود العائلة، فلا تشارك الملف مع أحد.' : ''}', style: TextStyle(fontSize: 12, color: C.muted, height: 1.6)),
         ]),
+        if (_admin)
+          _card([
+            _head(
+              Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0xFFFFF1D6), borderRadius: BorderRadius.circular(14)), child: const Center(child: Text('🔑', style: TextStyle(fontSize: 22)))),
+              'كود العائلة',
+              'يرجّع المجموعة لأي جهاز انحذف منه التطبيق',
+            ),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: C.line, width: 1.5)),
+              child: Text('${s.acct?['code'] ?? '—'}', textAlign: TextAlign.center, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 1.5)),
+            ),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(
+                child: Btn('نسخ الكود', small: true, onTap: () {
+                  Clipboard.setData(ClipboardData(text: '${s.acct?['code'] ?? ''}'));
+                  toast(context, 'انتسخ ✓');
+                }),
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: Btn('مشاركة', small: true, line: true, onTap: () => shareIt(context, ShareParams(text: 'انضم لعائلتنا في نبض 💜\nالكود: ${s.acct?['code']}\nhttps://nabd.wamdarc.com')))),
+            ]),
+            const SizedBox(height: 8),
+            const Text('يرجّع الأفراد والأسماء والصور الرمزية والإعدادات. احفظه في مكان آمن.', style: TextStyle(fontSize: 12, color: C.muted)),
+          ]),
         if (s.isParent(s.me) || _admin)
           _card([
           _tog('تذكير أسبوعي بالنسخ', 'إشعار كل جمعة الساعة ٨ مساءً', Store.get('reminder') == true, _reminder),
