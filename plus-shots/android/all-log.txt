@@ -1,100 +1,88 @@
-12-17 09:28:43.098  5299  6072 I GmsDebugLogger: [73] 1801
-12-17 09:28:43.100  5299  6072 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
-12-17 09:28:43.102  5299  6072 I GmsDebugLogger: [83] 1 [vision.ocr]
-12-17 09:28:45.236  4918  6161 W AllowlistedPackageIdentifiers: Is debuggable: false
-12-17 09:28:45.522   523   911 W ScanResultUtil: Empty or null ScanResult list
-12-17 09:28:45.523   523   911 W WifiService: Attempt to retrieve WifiConfiguration with invalid scanResult List
-12-17 09:28:45.526   523   911 W ScanResultUtil: Empty or null ScanResult list
-12-17 09:28:45.526   523   911 W WifiService: Attempt to retrieve WifiConfiguration with invalid scanResult List
-12-17 09:28:45.527   523   911 W ScanResultUtil: Empty or null ScanResult list
-12-17 09:28:45.527   523   911 E WifiService: Attempt to retrieve passpoint with invalid scanResult List
-12-17 09:28:45.527   523   911 W ScanResultUtil: Empty or null ScanResult list
-12-17 09:28:45.527   523   911 W WifiService: Attempt to retrieve OsuProviders with invalid scanResult List
-12-17 09:28:46.946  5137  5137 I flutter : NABDSHOT plus-kid
-12-17 09:28:49.948  5137  5137 I flutter : NABDT 1
-12-17 09:28:49.950  5137  5137 I flutter : NABDT 2
-12-17 09:28:49.967  5137  5137 I flutter : NABDT 3
-12-17 09:28:49.969  5137  5137 I flutter : NABDT 4
-12-17 09:28:49.970  5137  5137 I flutter : NABDT 5
-12-17 09:28:49.970  5137  5137 I flutter : NABDT 6
-12-17 09:28:53.568  5299  6504 I GmsDebugLogger: [73] 1801
-12-17 09:28:53.572  5299  6501 W libc    : Access denied finding property "ro.hardware.chipname"
-12-17 09:28:53.573  5299  6504 I GmsDebugLogger: [30] [MapsCoreDynamite.integ:231112103100800]
-12-17 09:28:53.588  5299  6504 I GmsDebugLogger: [83] 1 [maps_core]
-12-17 09:28:53.678  5299  6508 I GmsDebugLogger: [73] 1801
-12-17 09:28:53.679  5299  6508 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
-12-17 09:28:53.683  5299  6508 I GmsDebugLogger: [83] 1 [vision.ocr]
-12-17 09:28:53.782  3249  6525 W libc    : Access denied finding property "persist.adb.tls_server.enable"
-12-17 09:28:53.783  3249  6525 W libc    : Access denied finding property "service.adb.tls.port"
-12-17 09:28:53.789  5299  5430 I PeopleInitIntentOp: Not initializing debuggability [CONTEXT service_id=5 ]
-12-17 09:28:53.971  5137  5137 I flutter : NABDSHOT home-plus
-12-17 09:28:53.987  5299  6500 I GmsDebugLogger: [73] 1801
-12-17 09:28:53.999  5299  6500 I GmsDebugLogger: [30] [VisionBarcode.optional:231818100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitBarcodeUi.optional:231818100000]
-12-17 09:28:54.005  5299  6500 I GmsDebugLogger: [83] 1 [mlkit.barcode.ui]
-12-17 09:28:54.055  5251  5578 I SemanticLocation: 	at libcore.io.IoBridge.open(IoBridge.java:574)
-12-17 09:28:54.055  5251  5578 I SemanticLocation: 	at libcore.io.Linux.open(Native Method)
-12-17 09:28:54.055  5251  5578 I SemanticLocation: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
-12-17 09:28:54.055  5251  5578 I SemanticLocation: 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:274)
-12-17 09:28:54.055  5251  5578 I SemanticLocation: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
-12-17 09:28:54.055  5251  5578 I SemanticLocation: 	at libcore.io.IoBridge.open(IoBridge.java:560)
-12-17 09:28:54.099  5251  5578 I SemanticLocation: 	at libcore.io.IoBridge.open(IoBridge.java:574)
-12-17 09:28:54.099  5251  5578 I SemanticLocation: 	at libcore.io.Linux.open(Native Method)
-12-17 09:28:54.099  5251  5578 I SemanticLocation: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
-12-17 09:28:54.099  5251  5578 I SemanticLocation: 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:274)
-12-17 09:28:54.099  5251  5578 I SemanticLocation: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
-12-17 09:28:54.099  5251  5578 I SemanticLocation: 	at libcore.io.IoBridge.open(IoBridge.java:560)
-12-17 09:28:54.141  5299  6500 I GmsDebugLogger: [73] 1801
-12-17 09:28:54.144  5299  6500 I GmsDebugLogger: [30] [TfliteDynamiteDynamite.integ:264010405100800]
-12-17 09:28:54.146  5299  6500 I GmsDebugLogger: [83] 1 [tflite_dynamite]
-12-17 09:28:54.231  5299  6506 I GmsDebugLogger: [73] 1801
-12-17 09:28:54.234  5299  6506 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
-12-17 09:28:54.246  5299  6506 I GmsDebugLogger: [83] 1 [vision.ocr]
-12-17 09:29:00.977  5137  5137 I flutter : NABDSHOT plus-on
-12-17 09:29:04.313  5299  6623 I GmsDebugLogger: [73] 1801
-12-17 09:29:04.315  5299  6623 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
-12-17 09:29:04.317  5299  6623 I GmsDebugLogger: [83] 1 [vision.ocr]
-12-17 09:29:08.993  5137  5137 I flutter : NABDSHOT plus-keep
-12-17 09:29:15.999  5137  5137 I flutter : NABDSHOT chat-sahra
-12-17 09:29:23.005  5137  5137 I flutter : NABDSHOT walls
-12-17 09:29:26.711  5137  5137 I flutter : NABDSHOT fx-eid
-12-17 09:29:30.020  5299  6761 I GmsDebugLogger: [73] 1801
-12-17 09:29:30.028  5299  6761 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
-12-17 09:29:30.033  5299  6761 I GmsDebugLogger: [83] 1 [vision.ocr]
-12-17 09:29:37.724  5137  5137 I flutter : NABDSHOT chat-rawda
-12-17 09:29:41.328  5137  5137 I flutter : NABDSHOT fx-confetti
-12-17 09:29:52.333  5137  5137 I flutter : NABDSHOT chat-ramadan
-12-17 09:29:54.251  3249  3604 W libc    : Access denied finding property "persist.adb.tls_server.enable"
-12-17 09:29:54.251  3249  3604 W libc    : Access denied finding property "service.adb.tls.port"
-12-17 09:29:54.749  3249  6857 W libc    : Access denied finding property "persist.adb.tls_server.enable"
-12-17 09:29:54.750  3249  6857 W libc    : Access denied finding property "service.adb.tls.port"
-12-17 09:30:00.340  5137  5137 I flutter : NABDSHOT style
-12-17 09:30:07.345  5137  5137 I flutter : NABDSHOT frames
-12-17 09:30:12.782  5299  6938 I GmsDebugLogger: [73] 1801
-12-17 09:30:12.785  5299  6938 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
-12-17 09:30:12.790  5299  6938 I GmsDebugLogger: [83] 1 [vision.ocr]
-12-17 09:30:14.351  5137  5137 I flutter : NABDSHOT lock
-12-17 09:30:21.356  5137  5137 I flutter : NABDSHOT book
-12-17 09:30:29.363  5137  5137 I flutter : NABDSHOT week
-12-17 09:30:37.370  5137  5137 I flutter : NABDSHOT draw-page
-12-17 09:30:45.377  5137  5137 I flutter : NABDSHOT draw-trace
-12-17 09:30:49.949   523  2227 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/5137 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@d23f4f7f7@b4625cd callingPack=com.wamdarc.nabd req=1 flags=0x0 sdk=36
-12-17 09:30:53.385  5137  5137 I flutter : NABDSHOT draw-lesson
-12-17 09:31:01.397  5137  5137 I flutter : NABDSHOT tab1
-12-17 09:31:08.400  5137  5137 I flutter : NABDSHOT tab2
-12-17 09:31:15.404  5137  5137 I flutter : NABDSHOT tab3
-12-17 09:31:22.406  5137  5137 I flutter : NABDSHOT tab4
-12-17 09:31:29.413  5137  5137 I flutter : NABDSHOT backup
-12-17 09:31:32.523   136   136 I lowmemorykiller: lmkd data connection established
-12-17 09:31:32.560   136   136 I lowmemorykiller: Using psi monitors for memory pressure detection
-12-17 09:31:32.560   136   136 I lowmemorykiller: Properties reinitilized
-12-17 09:31:32.560  7244  7244 I lowmemorykiller: lmkd updated properties successfully
-12-17 09:31:32.560   136   136 I lowmemorykiller: lmkd data connection dropped
-12-17 09:31:32.560   136   136 I lowmemorykiller: closing lmkd data connection
-12-17 09:31:32.651  1649  1649 D AugmentedAutofillService: handleOnConnected(): debug=true, verbose=false
-12-17 09:31:33.415  1103  1103 I ContentCaptureHelper: Setting logging level to DEBUG
-12-17 09:31:38.421  5137  5137 I flutter : NABDSHOT portrait
-12-17 09:31:45.429  5137  5137 I flutter : NABDSHOT group
-12-17 09:31:52.434  5137  5137 I flutter : NABDSHOT buy
-12-17 09:32:00.442  5137  5137 I flutter : NABDSHOT tasks
-12-17 09:32:08.447  5137  5137 I flutter : NABDSHOT rewards
-12-17 09:32:12.465  5137  5137 I flutter : NABDSHOT done
+12-17 10:19:16.914  4950  4950 I flutter : NABDSHOT home-plus
+12-17 10:19:23.917  4950  4950 I flutter : NABDSHOT plus-on
+12-17 10:19:30.104  5692  6385 I GmsDebugLogger: [73] 1801
+12-17 10:19:30.106  5692  6385 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-17 10:19:30.112  5692  6385 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-17 10:19:31.934  4950  4950 I flutter : NABDSHOT plus-bought
+12-17 10:19:38.937  4950  4950 I flutter : NABDSHOT code
+12-17 10:19:41.626  5692  6459 I GmsDebugLogger: [73] 1801
+12-17 10:19:41.629  5692  6459 I GmsDebugLogger: [30] [MapsCoreDynamite.integ:264320701100800]
+12-17 10:19:41.640  5692  6459 I GmsDebugLogger: [83] 1 [maps_core]
+12-17 10:19:41.682  5692  5755 W libc    : Access denied finding property "ro.hardware.chipname"
+12-17 10:19:41.820  2815  6458 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-17 10:19:41.820  2815  6458 W libc    : Access denied finding property "service.adb.tls.port"
+12-17 10:19:41.870  5692  5755 I GmsDebugLogger: [73] 1801
+12-17 10:19:41.871  5692  5755 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-17 10:19:41.886  5692  5755 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-17 10:19:41.997  5692  6459 I PeopleInitIntentOp: Not initializing debuggability [CONTEXT service_id=5 ]
+12-17 10:19:42.424  5692  5761 I GmsDebugLogger: [73] 1801
+12-17 10:19:42.656  5692  5761 I GmsDebugLogger: [30] [VisionBarcode.optional:231818100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitBarcodeUi.optional:231818100000]
+12-17 10:19:42.713  5692  5761 I GmsDebugLogger: [83] 1 [mlkit.barcode.ui]
+12-17 10:19:42.955  5638  6455 I SemanticLocation: 	at libcore.io.IoBridge.open(IoBridge.java:574)
+12-17 10:19:42.955  5638  6455 I SemanticLocation: 	at libcore.io.Linux.open(Native Method)
+12-17 10:19:42.955  5638  6455 I SemanticLocation: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
+12-17 10:19:42.955  5638  6455 I SemanticLocation: 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:274)
+12-17 10:19:42.955  5638  6455 I SemanticLocation: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
+12-17 10:19:42.955  5638  6455 I SemanticLocation: 	at libcore.io.IoBridge.open(IoBridge.java:560)
+12-17 10:19:43.049  5638  6455 I SemanticLocation: 	at libcore.io.IoBridge.open(IoBridge.java:574)
+12-17 10:19:43.049  5638  6455 I SemanticLocation: 	at libcore.io.Linux.open(Native Method)
+12-17 10:19:43.049  5638  6455 I SemanticLocation: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
+12-17 10:19:43.049  5638  6455 I SemanticLocation: 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:274)
+12-17 10:19:43.049  5638  6455 I SemanticLocation: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
+12-17 10:19:43.049  5638  6455 I SemanticLocation: 	at libcore.io.IoBridge.open(IoBridge.java:560)
+12-17 10:19:43.152  5692  5761 I GmsDebugLogger: [73] 1801
+12-17 10:19:43.161  5692  5761 I GmsDebugLogger: [30] [TfliteDynamiteDynamite.integ:264010405100800]
+12-17 10:19:43.165  5692  5761 I GmsDebugLogger: [83] 1 [tflite_dynamite]
+12-17 10:19:43.600  5692  6482 I GmsDebugLogger: [73] 1801
+12-17 10:19:43.606  5692  6482 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-17 10:19:43.618  5692  6482 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-17 10:19:44.138  5692  6190 I GmsDebugLogger: [73] 1801
+12-17 10:19:44.140  5692  6190 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[VisionBarcode.optional:231818100800],[MapsCoreDynamite.integ:264320701100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800],[MlkitBarcodeUi.optional:231818100000]
+12-17 10:19:46.941  4950  4950 I flutter : NABDSHOT chat-sahra
+12-17 10:19:53.945  4950  4950 I flutter : NABDSHOT walls
+12-17 10:19:57.657  4950  4950 I flutter : NABDSHOT fx-eid
+12-17 10:20:01.155  5692  6636 I GmsDebugLogger: [73] 1801
+12-17 10:20:01.157  5692  6636 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-17 10:20:01.161  5692  6636 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-17 10:20:08.665  4950  4950 I flutter : NABDSHOT chat-rawda
+12-17 10:20:12.295  4950  4950 I flutter : NABDSHOT fx-confetti
+12-17 10:20:19.466  4950  4956 I om.wamdarc.nabd: Background young concurrent copying GC freed 15890(1074KB) AllocSpace objects, 52(2256KB) LOS objects, 46% free, 3720KB/7013KB, paused 47us,59us total 112.475ms
+12-17 10:20:23.299  4950  4950 I flutter : NABDSHOT chat-ramadan
+12-17 10:20:31.304  4950  4950 I flutter : NABDSHOT style
+12-17 10:20:36.197  5692  6771 I GmsDebugLogger: [73] 1801
+12-17 10:20:36.199  5692  6771 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-17 10:20:36.201  5692  6771 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-17 10:20:38.307  4950  4950 I flutter : NABDSHOT frames
+12-17 10:20:42.439  2815  6799 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-17 10:20:42.439  2815  6799 W libc    : Access denied finding property "service.adb.tls.port"
+12-17 10:20:42.559  2815  6800 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-17 10:20:42.560  2815  6800 W libc    : Access denied finding property "service.adb.tls.port"
+12-17 10:20:45.310  4950  4950 I flutter : NABDSHOT lock
+12-17 10:20:52.314  4950  4950 I flutter : NABDSHOT book
+12-17 10:21:00.318  4950  4950 I flutter : NABDSHOT week
+12-17 10:21:08.360  4950  4950 I flutter : NABDSHOT draw-page
+12-17 10:21:16.416  4950  4950 I flutter : NABDSHOT draw-trace
+12-17 10:21:21.036   523  2175 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/4950 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@3ea4a70f7@a9bfe6e callingPack=com.wamdarc.nabd req=1 flags=0x0 sdk=36
+12-17 10:21:24.421  4950  4950 I flutter : NABDSHOT draw-lesson
+12-17 10:21:32.426  4950  4950 I flutter : NABDSHOT tab1
+12-17 10:21:39.428  4950  4950 I flutter : NABDSHOT tab2
+12-17 10:21:45.760  5692  7049 I GmsDebugLogger: [73] 1801
+12-17 10:21:45.762  5692  7049 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-17 10:21:45.764  5692  7049 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-17 10:21:46.022   133   133 I lowmemorykiller: lmkd data connection established
+12-17 10:21:46.036  1676  1676 D AugmentedAutofillService: handleOnConnected(): debug=true, verbose=false
+12-17 10:21:46.055   133   133 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-17 10:21:46.055   133   133 I lowmemorykiller: Properties reinitilized
+12-17 10:21:46.055  7059  7059 I lowmemorykiller: lmkd updated properties successfully
+12-17 10:21:46.055   133   133 I lowmemorykiller: lmkd data connection dropped
+12-17 10:21:46.055   133   133 I lowmemorykiller: closing lmkd data connection
+12-17 10:21:46.292  1098  1098 I ContentCaptureHelper: Setting logging level to DEBUG
+12-17 10:21:46.438  4950  4950 I flutter : NABDSHOT tab3
+12-17 10:21:53.441  4950  4950 I flutter : NABDSHOT tab4
+12-17 10:22:00.444  4950  4950 I flutter : NABDSHOT backup
+12-17 10:22:09.449  4950  4950 I flutter : NABDSHOT portrait
+12-17 10:22:16.452  4950  4950 I flutter : NABDSHOT group
+12-17 10:22:23.456  4950  4950 I flutter : NABDSHOT buy
+12-17 10:22:31.463  4950  4950 I flutter : NABDSHOT tasks
+12-17 10:22:39.469  4950  4950 I flutter : NABDSHOT rewards
+12-17 10:22:43.561  4950  4950 I flutter : NABDSHOT done
