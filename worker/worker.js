@@ -6,7 +6,8 @@
    - الإشعارات (Web Push بدون محتوى): الجهاز يسحب التفاصيل من /pending ويكتب النص بنفسه.
    - الإدارة من admin.wamdarc.com (نفس ADMIN_KEY حق siraj-api و push-wamdarc).
    الربط المطلوب: قاعدة D1 باسم DB. مفاتيح VAPID محفوظة في جدول config (أو كمتغيرات VAPID_PUBLIC/VAPID_PRIVATE).
-   ADMIN_KEY اختياري: إذا ما انضاف، السيرفر يتحقق من المفتاح عن طريق siraj-api. */
+   ADMIN_KEY اختياري: إذا ما انضاف، السيرفر يتحقق من المفتاح عن طريق siraj-api.
+   ✚ نبض بلس (تطبيق الآيفون والأندرويد فقط): شراء مرة وحدة من أبل أو قوقل يفتح لكل أجهزة العائلة، أو هدية من لوحة الإدارة. */
 
 const ORIGINS = ['https://nabd.wamdarc.com', 'https://admin.wamdarc.com', 'https://bsshfi.github.io'];
 const SIRAJ_API = 'https://siraj-api.bsshfi.workers.dev';
@@ -78,12 +79,29 @@ export default {
         return json(await wamdAnalytics(env, parseInt(q.get('days'), 10)));
       }
 
+      /* ===== ✚ نبض بلس: لوحة الإدارة (هدية، عروض) وإشعارات أبل (استرجاع المبلغ) ===== */
+      if (p === '/plus/apple' && req.method === 'POST') {
+        const b = await req.json().catch(() => ({}));
+        return json(await plusAppleNotify(env, b.signedPayload, now));
+      }
+      if (p === '/plus/free' && req.method === 'GET') return json({ free: await plusFree(env, now) });
+      if (p.startsWith('/plus/admin')) {
+        { const g = await adminGate(req, env.DB, () => isAdmin(req, env)); if (g !== 'ok') return json({ error: g === 'locked' ? 'locked' : 'unauthorized' }, g === 'locked' ? 429 : 401); }
+        if (p === '/plus/admin' && req.method === 'GET') return json(await plusAdminList(env, now));
+        const b = await req.json().catch(() => ({}));
+        if (p === '/plus/admin/grant' && req.method === 'POST') return json(await plusGrant(env, b, now));
+        if (p === '/plus/admin/limit' && req.method === 'POST') return json(await plusSetFree(env, b));
+        if (p === '/plus/admin/offer' && req.method === 'POST') return json(await plusSetOffer(env, b, now));
+        return json({ error: 'notfound' }, 404);
+      }
+
       /* ===== إنشاء عائلة ===== */
       if (p === '/family/create' && req.method === 'POST') {
         const b = await req.json().catch(() => ({}));
         const { code_id, wrapped, salt, blob, owner, members, dev } = b;
         if (!okHex(code_id, 64) || !okB64(wrapped, 400) || !okB64(salt, 100) || !okB64(blob, MAX_PROFILE) || !owner || !okId(owner.id) || !okPin(owner.pin) || !Array.isArray(members) || members.length > 20) return json({ error: 'bad' }, 400);
         if (await env.DB.prepare('SELECT 1 FROM families WHERE code_id=?').bind(code_id).first()) return json({ error: 'exists' }, 409);
+        { const free = await plusFree(env, now), n = new Set([owner.id, ...members.map((m) => m && m.id).filter(okId)]).size; if (free && n > free) return json({ error: 'full', free }, 403); }
         const fam = rid(16), devId = rid(12), secret = rid(24);
         const stmts = [
           env.DB.prepare('INSERT INTO families (id, code_id, wrapped, salt, blob, rev, created, owner, auto_del, update_req, active) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
@@ -154,6 +172,19 @@ export default {
 
       if (p === '/family' && req.method === 'GET') {
         return json({ ok: true, wrapped: F.wrapped, salt: F.salt, ...(await famView(env, F)), dev: { id: D.id, members: devMembers, trusted: devTrusted, reminder: D.reminder } });
+      }
+
+      /* --- ✚ نبض بلس: الحالة والعرض الحالي، وتفعيل الشراء للعائلة كلها --- */
+      if (p === '/plus' && req.method === 'GET') {
+        return json({ ok: true, now, plus: plusView(F, now), offer: await plusOffer(env, now), free: await plusFree(env, now), product: PLUS_ID, sid: await plusSid(F.id) });
+      }
+      if (p === '/plus/claim' && req.method === 'POST') {
+        const b = await req.json().catch(() => ({}));
+        const a = actor(b.member);
+        // الشراء للأب أو الأم (أو مشرف) من جهاز موثوق — العيال ما يشترون
+        if (!a || !devTrusted.includes(a.id) || !(a.kind === 'parent' || a.admin || a.id === F.owner)) return json({ error: 'parents_only' }, 403);
+        const r = await plusClaim(env, F, b, now);
+        return json(r, r.ok ? 200 : 400);
       }
 
       /* --- اختيار شخص على هذا الجهاز --- */
@@ -241,6 +272,13 @@ export default {
         if (!isAdm && ((b.add && b.add.length) || (b.remove && b.remove.length))) return json({ error: 'forbidden' }, 403);
         if (!okB64(b.blob, MAX_PROFILE) || !Number.isInteger(b.rev)) return json({ error: 'bad' }, 400);
         if (b.rev <= F.rev) return json({ error: 'stale', rev: F.rev }, 409);
+        // ✚ عدد الأفراد: الموجودون ما ينقصون أبداً، والحد على الإضافة فقط
+        const fresh = uniq((Array.isArray(b.add) ? b.add : []).map((m) => m && m.id).filter((id) => okId(id) && !byId[id]));
+        if (fresh.length) {
+          const gone = new Set(Array.isArray(b.remove) ? b.remove : []), n = Object.values(byId).filter((m) => !m.removed && !gone.has(m.id)).length + fresh.length;
+          const free = await plusFree(env, now), max = plusView(F, now).on ? PLUS_MAX : free;
+          if (n > PLUS_MAX || (max && n > max)) return json({ error: 'full', free, max: max || PLUS_MAX }, 403);
+        }
         const stmts = [env.DB.prepare('UPDATE families SET blob=?, rev=? WHERE id=?').bind(b.blob, b.rev, F.id)];
         for (const m of (Array.isArray(b.add) ? b.add : []).slice(0, 10)) {
           if (!okId(m.id) || byId[m.id]) continue;
@@ -328,6 +366,20 @@ export default {
         await env.DB.batch([env.DB.prepare('DELETE FROM devices WHERE id=?').bind(t.id), env.DB.prepare('DELETE FROM box WHERE dev=?').bind(t.id), env.DB.prepare('DELETE FROM ev WHERE dev=?').bind(t.id)]);
         return json({ ok: true });
       }
+      /* ===== حذف العائلة نهائياً (شرط أبل وقوقل): المؤسس فقط وبرمزه ===== */
+      if (p === '/family/delete' && req.method === 'POST') {
+        const b = await req.json().catch(() => ({}));
+        const a = actorAdmin(b.member);
+        if (!a || a.id !== F.owner) return json({ error: 'forbidden' }, 403);
+        if (!okPin(b.pin) || !a.pin || await pinHash(F.id, a.id, b.pin) !== a.pin) return json({ error: 'bad_pin' }, 403);
+        const q = (s) => env.DB.prepare(s).bind(F.id);
+        await env.DB.batch([
+          q('DELETE FROM box WHERE dev IN (SELECT id FROM devices WHERE fam=?)'), q('DELETE FROM ev WHERE dev IN (SELECT id FROM devices WHERE fam=?)'),
+          q('DELETE FROM msgs WHERE fam=?'), q('DELETE FROM sched WHERE fam=?'), q('DELETE FROM nudges WHERE fam=?'), q('DELETE FROM plus_tx WHERE fam=? AND revoked=0'),
+          q('DELETE FROM members WHERE fam=?'), q('DELETE FROM devices WHERE fam=?'), q('DELETE FROM families WHERE id=?')
+        ]);
+        return json({ ok: true });
+      }
       if (p === '/code' && req.method === 'POST') {
         const b = await req.json().catch(() => ({}));
         if (!actorAdmin(b.member)) return json({ error: 'forbidden' }, 403);
@@ -411,7 +463,7 @@ export default {
         const evs = (await env.DB.prepare('SELECT id, t, d, created FROM ev WHERE dev=? ORDER BY id LIMIT 100').bind(D.id).all()).results || [];
         return json({
           ok: true, now, msgs, evs: evs.map((e) => ({ id: e.id, t: e.t, d: JSON.parse(e.d || '{}'), at: e.created })),
-          fam: { rev: F.rev, auto_del: F.auto_del, update_req: F.update_req, owner: F.owner, created: F.created, links: jarr(F.links), quiet: qparse(F.quiet) },
+          fam: { rev: F.rev, auto_del: F.auto_del, update_req: F.update_req, owner: F.owner, created: F.created, links: jarr(F.links), quiet: qparse(F.quiet), plus: plusView(F, now) },
           roles: M.map((m) => ({ id: m.id, kind: m.kind, admin: !!m.admin || m.id === F.owner, removed: !!m.removed, pin: !!m.pin })),
           dev: { members: devMembers, trusted: devTrusted }
         });
@@ -473,7 +525,7 @@ export default {
         // تطبيق الأندرويد: رمز Firebase بدل اشتراك المتصفح
         if (typeof b.fcm === 'string') {
           if (!/^[A-Za-z0-9_:.-]{20,400}$/.test(b.fcm)) return json({ error: 'bad' }, 400);
-          await env.DB.prepare("UPDATE devices SET endpoint=?, p256dh=NULL, auth=NULL, notif='granted' WHERE id=?").bind('fcm:' + b.fcm, D.id).run();
+          await env.DB.prepare("UPDATE devices SET endpoint=?, p256dh=NULL, auth=NULL, notif='granted' WHERE id=?").bind((b.ios ? 'fcmi:' : 'fcm:') + b.fcm, D.id).run();
           return json({ ok: true });
         }
         if (typeof b.endpoint !== 'string' || !okPush(b.endpoint) || b.endpoint.length > 1000) return json({ error: 'bad' }, 400);
@@ -532,6 +584,7 @@ export default {
       if (!chatMembers(m.chat, M, F)) continue;
       await deliver(env, ctx, F, M, m, now);
     }
+    if (new Date(now).getUTCMinutes() === 7) ctx.waitUntil(plusPlayRefunds(env, now).catch((e) => console.log('play refunds', e && e.message)));
     // تذكير النسخ الاحتياطي: كل جمعة ٨ مساءً بتوقيت الجهاز
     const rem = (await env.DB.prepare('SELECT id, endpoint, p256dh, auth, pending, tz, last_rem FROM devices WHERE reminder=1 AND endpoint IS NOT NULL').all()).results || [];
     const remDue = [];
@@ -583,12 +636,258 @@ async function ensureSchema(env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS daily (day TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, k))'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS sched (id TEXT PRIMARY KEY, fam TEXT NOT NULL, chat TEXT NOT NULL, sender TEXT NOT NULL, sdev TEXT, kind TEXT NOT NULL, body TEXT NOT NULL, prev TEXT, at INTEGER NOT NULL, created INTEGER)'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS sched_at ON sched (at)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS plus_tx (tx TEXT PRIMARY KEY, fam TEXT NOT NULL, store TEXT NOT NULL, env TEXT, at INTEGER, moves INTEGER DEFAULT 0, revoked INTEGER DEFAULT 0)'),
+    env.DB.prepare('CREATE INDEX IF NOT EXISTS plus_tx_fam ON plus_tx (fam)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS bcast (n INTEGER PRIMARY KEY AUTOINCREMENT, created INTEGER, title TEXT, body TEXT, total INTEGER)')
   ]);
-  for (const sql of ["ALTER TABLE families ADD COLUMN links TEXT DEFAULT '[]'", 'ALTER TABLE families ADD COLUMN quiet TEXT', 'ALTER TABLE devices ADD COLUMN p256dh TEXT', 'ALTER TABLE devices ADD COLUMN auth TEXT', 'ALTER TABLE families ADD COLUMN pf INTEGER DEFAULT 0', 'ALTER TABLE families ADD COLUMN pfl INTEGER DEFAULT 0', 'ALTER TABLE families ADD COLUMN pl INTEGER DEFAULT 0']) {
+  for (const sql of ["ALTER TABLE families ADD COLUMN links TEXT DEFAULT '[]'", 'ALTER TABLE families ADD COLUMN quiet TEXT', 'ALTER TABLE devices ADD COLUMN p256dh TEXT', 'ALTER TABLE devices ADD COLUMN auth TEXT', 'ALTER TABLE families ADD COLUMN pf INTEGER DEFAULT 0', 'ALTER TABLE families ADD COLUMN pfl INTEGER DEFAULT 0', 'ALTER TABLE families ADD COLUMN pl INTEGER DEFAULT 0', 'ALTER TABLE families ADD COLUMN plus_buy INTEGER DEFAULT 0', 'ALTER TABLE families ADD COLUMN plus_gift INTEGER DEFAULT 0', 'ALTER TABLE families ADD COLUMN plus_at INTEGER', 'ALTER TABLE families ADD COLUMN plus_note TEXT']) {
     try { await env.DB.prepare(sql).run(); } catch (e) {}
   }
   schemaReady = true;
+}
+
+/* ================= ✚ نبض بلس =================
+   plus_buy / plus_gift في جدول العائلة: 0 = لا، -1 = دائم، غير كذا = ينتهي في هذا الوقت.
+   الشراء يثبت بتوقيع المتجر نفسه (أبل: JWS بسلسلة شهادات أبل · قوقل: توقيع RSA بمفتاح ترخيص التطبيق)، فما يقدر أحد يفعّله بطلب مزوّر. */
+const PLUS_ID = 'com.wamdarc.nabd.plus', PLUS_APP = 'com.wamdarc.nabd';
+const APPLE_ROOT_G3 = '63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179';
+const PLUS_TEST_MS = 30 * 864e5;   // مشتريات التجربة (مراجعة أبل وTestFlight) تنتهي لحالها بعد شهر
+const liveUntil = (v, now) => v === -1 || (v || 0) > now;
+function plusView(f, now) {
+  const buy = liveUntil(f.plus_buy, now), gift = liveUntil(f.plus_gift, now);
+  if (!buy && !gift) return { on: false };
+  const until = f.plus_buy === -1 || f.plus_gift === -1 ? 0 : Math.max(buy ? f.plus_buy : 0, gift ? f.plus_gift : 0);
+  return { on: true, src: buy ? 'buy' : 'gift', at: f.plus_at || 0, ...(until ? { until } : {}) };
+}
+async function plusSid(fam) { const h = (await sha('sid:' + fam)).toUpperCase(); return h.slice(0, 4) + '-' + h.slice(4, 8); }
+async function plusTell(env, fam, now) {
+  const f = await env.DB.prepare('SELECT * FROM families WHERE id=?').bind(fam).first();
+  if (f) await event(env, (await famDevices(env, fam)).map((d) => d.id), 'plus', plusView(f, now), now);
+}
+/* نحسب شراء العائلة من جديد من عملياتها الصالحة */
+async function plusRecalc(env, fam, now) {
+  const t = (await env.DB.prepare('SELECT env, at FROM plus_tx WHERE fam=? AND revoked=0').bind(fam).all()).results || [];
+  const v = t.some((x) => x.env === 'prod') ? -1 : t.reduce((a, x) => Math.max(a, (x.at || 0) + PLUS_TEST_MS), 0);
+  await env.DB.prepare('UPDATE families SET plus_buy=?, plus_at=COALESCE(plus_at, ?) WHERE id=?').bind(v, now, fam).run();
+  await plusTell(env, fam, now);
+}
+async function plusClaim(env, F, b, now) {
+  let t = null;
+  try {
+    if (b.store === 'apple') t = await appleTx(b.data);
+    else if (b.store === 'google') t = await googleTx(env, b.data, b.sig);
+  } catch (e) { return { error: e && e.message === 'nokey' ? 'nokey' : 'badsig' }; }
+  if (!t) return { error: 'bad' };
+  const old = await env.DB.prepare('SELECT * FROM plus_tx WHERE tx=?').bind(t.tx).first();
+  if (old && old.revoked) return { error: 'refunded' };
+  if (old && old.fam !== F.id) {
+    // نفس الشراء لعائلة جديدة (سوّى عائلة من جديد واسترجع): ننقله لها، وبحد أقصى ٥ مرات عشان ما ينتشر بين العوائل
+    if (old.moves >= 5) return { error: 'moved' };
+    await env.DB.prepare('UPDATE plus_tx SET fam=?, moves=moves+1 WHERE tx=?').bind(F.id, t.tx).run();
+    await plusRecalc(env, old.fam, now);
+  } else if (!old) {
+    await env.DB.prepare('INSERT INTO plus_tx (tx, fam, store, env, at) VALUES (?,?,?,?,?)').bind(t.tx, F.id, b.store, t.env, now).run();
+    await count(env, t.env === 'prod' ? 'plus_' + b.store : 'plus_test', 1);
+  }
+  await plusRecalc(env, F.id, now);
+  const f = await env.DB.prepare('SELECT * FROM families WHERE id=?').bind(F.id).first();
+  return { ok: true, plus: plusView(f, now) };
+}
+/* ----- أبل: معاملة StoreKit 2 موقّعة (JWS) ----- */
+async function appleTx(jws) {
+  const x = await appleJWS(jws);
+  if (x.bundleId !== PLUS_APP || x.productId !== PLUS_ID || x.revocationDate || !x.originalTransactionId) return null;
+  if (x.environment !== 'Production' && x.environment !== 'Sandbox') return null;
+  return { tx: 'a:' + x.environment[0] + x.originalTransactionId, env: x.environment === 'Production' ? 'prod' : 'test' };
+}
+async function plusAppleNotify(env, signed, now) {
+  let n;
+  try { n = await appleJWS(signed); } catch (e) { return { ok: false }; }
+  const d = n.data || {};
+  if (d.bundleId !== PLUS_APP || !d.signedTransactionInfo) return { ok: true };
+  let t;
+  try { t = await appleJWS(d.signedTransactionInfo); } catch (e) { return { ok: false }; }
+  const tx = 'a:' + String(t.environment || '')[0] + t.originalTransactionId;
+  const row = await env.DB.prepare('SELECT * FROM plus_tx WHERE tx=?').bind(tx).first();
+  if (!row) return { ok: true };
+  const off = n.notificationType === 'REFUND' || n.notificationType === 'REVOKE', on = n.notificationType === 'REFUND_REVERSED';
+  if (off || on) {
+    await env.DB.prepare('UPDATE plus_tx SET revoked=? WHERE tx=?').bind(off ? 1 : 0, tx).run();
+    await plusRecalc(env, row.fam, now);
+  }
+  return { ok: true };
+}
+/* قارئ DER صغير: يكفي لشهادات أبل (بدون مكتبات) */
+function derAt(b, p) {
+  let len = b[p + 1], h = 2;
+  if (len & 0x80) { const n = len & 0x7f; if (n < 1 || n > 4) throw new Error('der'); len = 0; for (let i = 0; i < n; i++) len = len * 256 + b[p + 2 + i]; h += n; }
+  const s = p + h, e = s + len;
+  if (!(e <= b.length)) throw new Error('der');
+  return { tag: b[p], p, s, e };
+}
+function derKids(b, t) { const o = []; let p = t.s; while (p < t.e) { const c = derAt(b, p); o.push(c); p = c.e; } return o; }
+const hexOf = (u) => [...u].map((x) => x.toString(16).padStart(2, '0')).join('');
+const OID = { p256: '2a8648ce3d030107', p384: '2b81040022', s256: '2a8648ce3d040302', s384: '2a8648ce3d040303', leaf: '2a864886f76364060b01', inter: '2a864886f76364060201' };
+function derTime(b, t) {
+  const s = String.fromCharCode(...b.slice(t.s, t.e)), y2 = t.tag === 0x17, y = y2 ? (+s.slice(0, 2) < 50 ? 2000 : 1900) + +s.slice(0, 2) : +s.slice(0, 4), r = s.slice(y2 ? 2 : 4);
+  return Date.UTC(y, +r.slice(0, 2) - 1, +r.slice(2, 4), +r.slice(4, 6), +r.slice(6, 8), +r.slice(8, 10));
+}
+function certOf(der) {
+  const [tbs, alg, sig] = derKids(der, derAt(der, 0)), k = derKids(der, tbs), i = k[0].tag === 0xa0 ? 1 : 0;
+  const spki = k[i + 5], val = derKids(der, k[i + 3]), curve = derKids(der, derKids(der, spki)[0])[1];
+  const ext = k.find((x) => x.tag === 0xa3), oids = [];
+  if (ext) for (const e of derKids(der, derKids(der, ext)[0])) { const o = derKids(der, e)[0]; oids.push(hexOf(der.slice(o.s, o.e))); }
+  const a = derKids(der, alg)[0];
+  return { tbs: der.slice(tbs.p, tbs.e), alg: hexOf(der.slice(a.s, a.e)), sig: der.slice(sig.s + 1, sig.e), spki: der.slice(spki.p, spki.e), curve: hexOf(der.slice(curve.s, curve.e)), from: derTime(der, val[0]), to: derTime(der, val[1]), oids };
+}
+function ecKey(c) {
+  const namedCurve = c.curve === OID.p384 ? 'P-384' : c.curve === OID.p256 ? 'P-256' : null;
+  if (!namedCurve) throw new Error('curve');
+  return crypto.subtle.importKey('spki', c.spki, { name: 'ECDSA', namedCurve }, false, ['verify']);
+}
+async function certSigned(child, issuer) {
+  const n = issuer.curve === OID.p384 ? 48 : 32, hash = child.alg === OID.s384 ? 'SHA-384' : child.alg === OID.s256 ? 'SHA-256' : null;
+  if (!hash) return false;
+  const raw = new Uint8Array(n * 2);
+  derKids(child.sig, derAt(child.sig, 0)).forEach((t, i) => { let v = child.sig.slice(t.s, t.e); while (v.length > n && v[0] === 0) v = v.slice(1); if (v.length > n || i > 1) throw new Error('sig'); raw.set(v, n * (i + 1) - v.length); });
+  return crypto.subtle.verify({ name: 'ECDSA', hash }, await ecKey(issuer), raw, child.tbs);
+}
+async function appleJWS(jws) {
+  const parts = String(jws || '').split('.');
+  if (parts.length !== 3 || jws.length > 20000) throw new Error('jws');
+  const dec = (s) => JSON.parse(new TextDecoder().decode(b64uDec(s))), h = dec(parts[0]);
+  if (h.alg !== 'ES256' || !Array.isArray(h.x5c) || h.x5c.length !== 3) throw new Error('head');
+  const ders = h.x5c.map((c) => Uint8Array.from(atob(c), (x) => x.charCodeAt(0)));
+  if (hexOf(new Uint8Array(await crypto.subtle.digest('SHA-256', ders[2]))) !== APPLE_ROOT_G3) throw new Error('root');
+  const [leaf, inter, root] = ders.map(certOf);
+  if (!leaf.oids.includes(OID.leaf) || !inter.oids.includes(OID.inter)) throw new Error('oid');
+  if (!(await certSigned(inter, root)) || !(await certSigned(leaf, inter))) throw new Error('chain');
+  const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, await ecKey(leaf), b64uDec(parts[2]), new TextEncoder().encode(parts[0] + '.' + parts[1]));
+  if (!ok) throw new Error('sig');
+  const body = dec(parts[1]), at = body.signedDate || Date.now();
+  if ([leaf, inter, root].some((c) => at < c.from || at > c.to)) throw new Error('expired');
+  return body;
+}
+/* ----- قوقل: نص الشراء الأصلي + توقيعه بمفتاح ترخيص التطبيق (Play Console ← Monetization setup) -----
+   المفتاح العام ينحفظ في جدول config باسم play_key أو متغير PLAY_KEY */
+/* ----- Google Play: المبالغ المرجّعة (Voided Purchases) كل ساعة. يحتاج PLAY_SA: ملف حساب الخدمة JSON ----- */
+async function playToken(sa, now) {
+  const e = (o) => b64uEnc(new TextEncoder().encode(JSON.stringify(o))), t = Math.floor(now / 1000);
+  const h = e({ alg: 'RS256', typ: 'JWT' }) + '.' + e({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/androidpublisher', aud: 'https://oauth2.googleapis.com/token', iat: t, exp: t + 3000 });
+  const der = Uint8Array.from(atob(sa.private_key.replace(/-----[^-]+-----|\s+/g, '')), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const sig = b64uEnc(new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(h))));
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + h + '.' + sig });
+  if (!r.ok) throw new Error('play token ' + r.status);
+  return (await r.json()).access_token;
+}
+async function plusPlayRefunds(env, now) {
+  if (!env.PLAY_SA) return 0;
+  const tok = await playToken(JSON.parse(env.PLAY_SA), now);
+  let n = 0, page = '';
+  for (let i = 0; i < 5; i++) {
+    const r = await fetch('https://androidpublisher.googleapis.com/androidpublisher/v3/applications/' + PLUS_APP + '/purchases/voidedpurchases?maxResults=500' + (page ? '&token=' + encodeURIComponent(page) : ''), { headers: { Authorization: 'Bearer ' + tok } });
+    if (!r.ok) throw new Error('play voided ' + r.status);
+    const j = await r.json();
+    for (const v of j.voidedPurchases || []) {
+      if (!v.purchaseToken) continue;
+      const tx = 'g:' + (await sha('g:' + v.purchaseToken)).slice(0, 40);
+      const row = await env.DB.prepare('SELECT fam FROM plus_tx WHERE tx=? AND revoked=0').bind(tx).first();
+      if (!row) continue;
+      await env.DB.prepare('UPDATE plus_tx SET revoked=1 WHERE tx=?').bind(tx).run();
+      await plusRecalc(env, row.fam, now);
+      n++;
+    }
+    page = j.tokenPagination && j.tokenPagination.nextPageToken;
+    if (!page) break;
+  }
+  return n;
+}
+async function googleTx(env, data, sig) {
+  const k = env.PLAY_KEY || ((await env.DB.prepare("SELECT v FROM config WHERE k='play_key'").first()) || {}).v;
+  if (!k) throw new Error('nokey');
+  if (typeof data !== 'string' || typeof sig !== 'string' || data.length > 6000 || sig.length > 1000) return null;
+  const u = (s) => Uint8Array.from(atob(s.replace(/\s+/g, '')), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('spki', u(k), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-1' }, false, ['verify']);
+  if (!(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, u(sig), new TextEncoder().encode(data)))) throw new Error('sig');
+  const x = JSON.parse(data);
+  if (x.packageName !== PLUS_APP || !(x.productId === PLUS_ID || (x.productIds || []).includes(PLUS_ID)) || (x.purchaseState || 0) !== 0 || !x.purchaseToken) return null;
+  // مختبرو الترخيص ما يطلع لهم رقم طلب GPA
+  return { tx: 'g:' + (await sha('g:' + x.purchaseToken)).slice(0, 40), env: /^GPA\./.test(x.orderId || '') ? 'prod' : 'test' };
+}
+/* ----- العروض: السعر نفسه يتغيّر من المتجر (App Store Connect / Play Console)، وهذا نص العرض ووقته داخل التطبيق ----- */
+/* ----- عدد أفراد العائلة المجانية (0 = بدون حد، ويتغيّر من لوحة الإدارة)، ونبض بلس لين PLUS_MAX ----- */
+const PLUS_MAX = 20;
+let freeC = null;
+async function plusFree(env, now) {
+  if (freeC && now - freeC.at < 60000) return freeC.v;
+  const r = await env.DB.prepare("SELECT v FROM config WHERE k='plus_free'").first();
+  freeC = { v: Math.max(0, parseInt(r && r.v, 10) || 0), at: now };
+  return freeC.v;
+}
+async function plusSetFree(env, b) {
+  const n = Math.round(+b.n || 0);
+  if (n !== 0 && (n < 2 || n > PLUS_MAX)) return { error: 'bad' };
+  await env.DB.prepare("INSERT INTO config (k, v) VALUES ('plus_free', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(String(n)).run();
+  freeC = null;
+  return { ok: true, free: n };
+}
+async function plusOfferRaw(env) { const r = await env.DB.prepare("SELECT v FROM config WHERE k='plus_offer'").first(); try { return r ? JSON.parse(r.v) : null; } catch (e) { return null; } }
+async function plusOffer(env, now) {
+  const o = await plusOfferRaw(env);
+  if (!o || !o.on || (o.from && now < o.from) || (o.to && now > o.to)) return null;
+  return { title: o.title, sub: o.sub, e: o.e, to: o.to || 0, base: o.base };
+}
+async function plusSetOffer(env, b, now) {
+  const t = (x, n) => String(x || '').trim().slice(0, n), ms = (x) => (Number.isFinite(+x) && +x > 0 ? Math.round(+x) : 0);
+  const o = { on: !!b.on, title: t(b.title, 40), sub: t(b.sub, 90), e: t(b.e, 8), from: ms(b.from), to: ms(b.to), base: Math.max(0, Math.min(999, +b.base || 19.99)), at: now };
+  if (o.on && !o.title) return { error: 'missing' };
+  if (o.from && o.to && o.to <= o.from) return { error: 'dates' };
+  await env.DB.prepare("INSERT INTO config (k, v) VALUES ('plus_offer', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(JSON.stringify(o)).run();
+  return { ok: true, offer: o };
+}
+/* ----- الهدية: تفتح نبض بلس لعائلة بدون دفع (days فاضي = دائم) ----- */
+async function plusGrant(env, b, now) {
+  const want = String(b.sid || '').toUpperCase().replace(/[^0-9A-F]/g, '');
+  if (want.length !== 8) return { error: 'badsid' };
+  const sid = want.slice(0, 4) + '-' + want.slice(4);
+  let fam = null;
+  for (const f of (await env.DB.prepare('SELECT id FROM families').all()).results || []) if ((await plusSid(f.id)) === sid) { fam = f.id; break; }
+  if (!fam) return { error: 'notfound' };
+  const days = +b.days > 0 ? Math.min(3650, Math.round(+b.days)) : 0, v = b.on === false ? 0 : days ? now + days * 864e5 : -1;
+  await env.DB.prepare('UPDATE families SET plus_gift=?1, plus_note=?2, plus_at=CASE WHEN ?1 = 0 THEN plus_at ELSE COALESCE(plus_at, ?3) END WHERE id=?4').bind(v, String(b.note || '').trim().slice(0, 60) || null, now, fam).run();
+  await plusTell(env, fam, now);
+  const f = await env.DB.prepare('SELECT * FROM families WHERE id=?').bind(fam).first();
+  return { ok: true, sid, plus: plusView(f, now) };
+}
+async function plusAdminList(env, now) {
+  const all = async (q, ...a) => (await env.DB.prepare(q).bind(...a).all()).results || [];
+  const [F, M, D, T, O] = await Promise.all([
+    all('SELECT * FROM families ORDER BY active DESC LIMIT 300'),
+    all('SELECT fam, COUNT(*) n, SUM(kind=\'parent\') p FROM members WHERE removed=0 GROUP BY fam'),
+    all('SELECT fam, COUNT(*) n, MAX(last_seen) last FROM devices GROUP BY fam'),
+    all('SELECT fam, store, env, at, revoked FROM plus_tx ORDER BY at DESC'),
+    plusOfferRaw(env)
+  ]);
+  const by = (a) => Object.fromEntries(a.map((x) => [x.fam, x])), m = by(M), d = by(D);
+  const fams = [];
+  for (const f of F) {
+    const tx = T.filter((t) => t.fam === f.id);
+    fams.push({ sid: await plusSid(f.id), created: f.created, active: f.active, members: (m[f.id] || {}).n || 0, parents: (m[f.id] || {}).p || 0, devices: (d[f.id] || {}).n || 0, last: (d[f.id] || {}).last || 0, plus: plusView(f, now), gift: f.plus_gift || 0, note: f.plus_note || '', buys: tx.map((t) => ({ store: t.store, env: t.env, at: t.at, refunded: !!t.revoked })) });
+  }
+  const paid = T.filter((t) => t.env === 'prod' && !t.revoked);
+  return { now, offer: O, free: await plusFree(env, now), max: PLUS_MAX, families: fams, totals: { families: fams.length, plus: fams.filter((f) => f.plus.on).length, gifts: fams.filter((f) => f.plus.on && f.plus.src === 'gift').length, apple: paid.filter((t) => t.store === 'apple').length, google: paid.filter((t) => t.store === 'google').length, refunded: T.filter((t) => t.revoked).length, month: paid.filter((t) => t.at > now - 30 * 864e5).length }, playKey: !!(env.PLAY_KEY || (await env.DB.prepare("SELECT 1 x FROM config WHERE k='play_key'").first())) };
+}
+/* ----- إشعار الآيفون (تطبيق المتجر) ----- */
+function apnsOf(item, badge) {
+  const L = { text: 'رسالة جديدة', voice: '🎤 رسالة صوتية', photo: '📷 صورة جديدة', draw: '🎨 رسمة جديدة', sticker: '🧸 ملصق', react: 'تفاعل على رسالتك', ev: 'تحديث جديد من العائلة' };
+  const A = { m: ['نبض 💜', L[item.k] || 'رسالة جديدة', 'chat-' + (item.chat || 'g')], n: ['💓 نبضة', 'أحد من أهلك يناديك. افتح نبض ورد عليه', 'nudge-' + item.id], b: ['💾 وقت النسخة الاحتياطية', 'احفظ نسخة من رسائل العائلة وصورها', 'backup'], x: [item.title || 'نبض', item.body || '', 'bcast'] }[item.t];
+  const exp = String(Math.floor(Date.now() / 1000) + (item.t === 'n' ? 600 : 86400));
+  if (!A) return { headers: { 'apns-push-type': 'background', 'apns-priority': '5', 'apns-expiration': exp }, payload: { aps: { 'content-available': 1 } } };
+  return {
+    headers: { 'apns-push-type': 'alert', 'apns-priority': '10', 'apns-expiration': exp, ...(item.t === 'n' ? { 'apns-collapse-id': A[2].slice(0, 60) } : {}) },
+    payload: { aps: { alert: { title: A[0], body: A[1] }, sound: 'default', 'mutable-content': 1, 'thread-id': A[2], ...(item.t === 'm' ? { badge: Math.max(1, badge) } : {}), ...(item.t === 'n' ? { 'interruption-level': 'time-sensitive' } : {}) } }
+  };
 }
 
 /* ---------- مساعدات ---------- */
@@ -620,7 +919,7 @@ async function famDevices(env, fam) { return (await env.DB.prepare('SELECT id, m
 async function famView(env, f) {
   const M = await members(env, f.id);
   return {
-    blob: f.blob, rev: f.rev, created: f.created, owner: f.owner, auto_del: f.auto_del, update_req: f.update_req, links: jarr(f.links), quiet: qparse(f.quiet),
+    blob: f.blob, rev: f.rev, created: f.created, owner: f.owner, auto_del: f.auto_del, update_req: f.update_req, links: jarr(f.links), quiet: qparse(f.quiet), plus: plusView(f, Date.now()),
     roles: M.map((m) => ({ id: m.id, kind: m.kind, admin: !!m.admin || m.id === f.owner, removed: !!m.removed, pin: !!m.pin }))
   };
 }
@@ -737,9 +1036,10 @@ async function vapid(env) {
 }
 async function push(env, rows, item) {
   // أجهزة الأندرويد (Firebase) لحالها، والباقي Web Push مثل قبل
-  const fcm = rows.filter((r) => String(r.endpoint || '').startsWith('fcm:'));
+  const isF = (r) => /^fcmi?:/.test(String(r.endpoint || ''));
+  const fcm = rows.filter(isF);
   if (fcm.length) await pushFCM(env, fcm, item);
-  rows = rows.filter((r) => !String(r.endpoint || '').startsWith('fcm:'));
+  rows = rows.filter((r) => !isF(r));
   if (!rows.length) return;
   const v = await vapid(env);
   // الأجهزة القديمة (بدون مفاتيح): نحفظ التفاصيل في pending ويسحبها الجهاز
@@ -794,12 +1094,20 @@ async function pushFCM(env, rows, item) {
   let j = JSON.stringify(item);
   if (j.length > 3500) { const x = Object.assign({}, item); delete x.b; j = JSON.stringify(x); }
   const url = 'https://fcm.googleapis.com/v1/projects/' + sa.project_id + '/messages:send';
+  // الآيفون: النظام لازم يعرض نص جاهز حتى لو التطبيق مقفل. نرسل نص عام (السيرفر ما يعرف الأسماء)، وملحق الإشعارات في الآيفون يفك التشفير ويكتب الاسم والنص
+  const badges = {}, ios = rows.filter((r) => r.endpoint.startsWith('fcmi:'));
+  if (ios.length) {
+    const q = (await env.DB.prepare(`SELECT b.dev dev, COUNT(*) n FROM box b JOIN msgs m ON m.id=b.msg WHERE b.dev IN (${ios.map(() => '?').join(',')}) AND m.kind NOT IN ('react','ev') GROUP BY b.dev`).bind(...ios.map((r) => r.id)).all().catch(() => ({}))).results || [];
+    q.forEach((x) => (badges[x.dev] = x.n));
+  }
   await Promise.all(rows.map(async (r) => {
     try {
       const res = await fetch(url, {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: { token: r.endpoint.slice(4), data: { j }, android: { priority: 'HIGH', ttl: item.t === 'n' ? '600s' : '86400s' } } })
+        body: JSON.stringify({ message: r.endpoint.startsWith('fcmi:')
+          ? { token: r.endpoint.slice(5), data: { j }, apns: apnsOf(item, badges[r.id] || 0) }
+          : { token: r.endpoint.slice(4), data: { j }, android: { priority: 'HIGH', ttl: item.t === 'n' ? '600s' : '86400s' } } })
       });
       if (res.status === 404 || res.status === 400) {
         const e = await res.json().catch(() => ({}));
