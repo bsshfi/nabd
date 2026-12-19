@@ -1,0 +1,77 @@
+# 🍎 نبض للآيفون والآيباد ← App Store Connect (يوصل TestFlight). تشغيل يدوي فقط: Actions ← Nabd iOS (App Store) ← Run workflow.
+# الأسرار (Settings ← Secrets and variables ← Actions ← New repository secret):
+#   APPLE_TEAM_ID        رقم الفريق (Membership details في developer.apple.com)
+#   ASC_KEY_ID           Key ID لمفتاح App Store Connect API (صلاحية Admin)
+#   ASC_ISSUER_ID        Issuer ID من نفس الصفحة
+#   ASC_KEY_P8           محتوى ملف AuthKey_XXXX.p8 كامل (افتحه بالمفكرة والصقه)
+#   GOOGLE_SERVICE_INFO  (للإشعارات) ملف GoogleService-Info.plist من Firebase بصيغة base64
+name: Nabd iOS (App Store)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: 'رقم الإصدار', default: '6.0.0', required: true }
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: macos-latest
+    defaults: { run: { working-directory: flutter, shell: bash } }
+    env:
+      VER: ${{ inputs.version }}
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      KID: ${{ secrets.ASC_KEY_ID }}
+      ISS: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - name: الأسرار
+        env:
+          P8: ${{ secrets.ASC_KEY_P8 }}
+          GSI: ${{ secrets.GOOGLE_SERVICE_INFO }}
+        run: |
+          for v in TEAM KID ISS P8; do [ -n "${!v}" ] || { echo "::error::ناقص السر: $v"; exit 1; }; done
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s\n' "$P8" > ~/.appstoreconnect/private_keys/AuthKey_$KID.p8
+          grep -q "BEGIN PRIVATE KEY" ~/.appstoreconnect/private_keys/AuthKey_$KID.p8 || { echo "::error::ASC_KEY_P8 لازم يكون محتوى ملف .p8 كامل"; exit 1; }
+          if [ -n "$GSI" ]; then echo "$GSI" | base64 --decode > tool/GoogleService-Info.plist; else echo "::warning::بدون GoogleService-Info.plist: الإشعارات ما تشتغل في الآيفون"; fi
+          echo "BN=$((700 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+      - name: تجهيز مشروع الآيفون (نسخة المتجر + ملحق الإشعارات)
+        run: |
+          python3 tool/prep.py
+          python3 -c "import shutil; shutil.copy('../privacy.html','assets/brand/privacy.html')"
+          flutter create --org com.wamdarc --project-name nabd --platforms ios .
+          rm -rf test
+          NABD_STORE=1 python3 tool/patch_ios.py
+          ruby tool/ios/extension.rb
+          flutter pub get
+          dart run flutter_launcher_icons
+          flutter build ios --release --config-only --build-number=$BN --build-name=$VER
+          (cd ios && pod install)
+      - name: الأرشفة والتوقيع
+        run: |
+          AUTH="-allowProvisioningUpdates -authenticationKeyPath $HOME/.appstoreconnect/private_keys/AuthKey_$KID.p8 -authenticationKeyID $KID -authenticationKeyIssuerID $ISS"
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Nabd.xcarchive" archive DEVELOPMENT_TEAM=$TEAM CODE_SIGN_STYLE=Automatic $AUTH > "$RUNNER_TEMP/archive.log" 2>&1 \
+            || { grep -E "error:|Error |requires a provisioning|No profiles" "$RUNNER_TEMP/archive.log" | sort -u | tail -40; exit 1; }
+          tail -3 "$RUNNER_TEMP/archive.log"
+      - name: الرفع إلى App Store Connect
+        run: |
+          AUTH="-allowProvisioningUpdates -authenticationKeyPath $HOME/.appstoreconnect/private_keys/AuthKey_$KID.p8 -authenticationKeyID $KID -authenticationKeyIssuerID $ISS"
+          cat > "$RUNNER_TEMP/export.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Nabd.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/out" $AUTH
+          echo "::notice::انرفع نبض $VER ($BN). يطلع في TestFlight بعد ما تخلص أبل المعالجة (ربع ساعة تقريباً)"

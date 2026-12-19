@@ -23,5 +23,9 @@ embed.add_file_reference(ext.product_reference).settings = { 'ATTRIBUTES' => ['R
 thin = app.build_phases.index { |p| p.respond_to?(:name) && p.name == 'Thin Binary' }
 app.build_phases.move(embed, thin) if thin
 app.build_configurations.each { |c| c.build_settings['CODE_SIGN_ENTITLEMENTS'] = 'Runner/Runner.entitlements' }
+# ملف Firebase (للإشعارات) لازم ينضاف لموارد التطبيق، مو بس ينحط في المجلد
+if File.exist?('ios/Runner/GoogleService-Info.plist')
+  app.resources_build_phase.add_file_reference(proj.main_group['Runner'].new_reference('GoogleService-Info.plist'))
+end
 proj.save
 puts '✓ NabdNotify'
